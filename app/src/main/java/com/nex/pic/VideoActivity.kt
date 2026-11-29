@@ -21,10 +21,10 @@ class VideoActivity : BaseActivity() {
     private var barsShown = false
     private var mc: MediaController? = null
 
-    // "Foto/video otomatis dibuka": video langsung diputar layar penuh tanpa bilah sistem.
+    // Video diputar layar penuh tanpa bilah sistem (berlaku juga saat "Foto/video otomatis dibuka" tidak dicentang).
     // Saat layar diketuk, bilah atas (status) dan navigasi bawah muncul bersama kontrol; ketuk lagi untuk menyembunyikan.
-    override fun hideStatusNow() = Prefs.hideStatusBar || (Prefs.autoOpen && !barsShown)
-    override fun hideNavNow() = Prefs.autoOpen && !barsShown
+    override fun hideStatusNow() = Prefs.hideStatusBar || !barsShown
+    override fun hideNavNow() = !barsShown
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,12 +41,7 @@ class VideoActivity : BaseActivity() {
             finish()
             return
         }
-        if (Prefs.autoOpen) setupAuto(root, vv) else {
-            setContentView(root)
-            val c = MediaController(this)
-            c.setAnchorView(vv)
-            vv.setMediaController(c)
-        }
+        setupAuto(root, vv)
         vv.setVideoURI(uri)
         vv.setOnPreparedListener { vv.start() }
         vv.setOnErrorListener { _, _, _ ->
@@ -92,8 +87,9 @@ class VideoActivity : BaseActivity() {
             if (e.action == MotionEvent.ACTION_UP) setBars(!barsShown)
             true
         }
-        // video habis diputar -> langsung keluar kembali ke daftar album
-        vv.setOnCompletionListener { finish() }
+        // video habis diputar: mode "Foto/video otomatis dibuka" langsung keluar ke daftar album;
+        // selain itu bilah + kontrol muncul supaya bisa diputar ulang
+        vv.setOnCompletionListener { if (Prefs.autoOpen) finish() else setBars(true) }
         // tombol/gestur kembali (saat play maupun pause) -> langsung keluar, tanpa menutup kontrol dulu
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
