@@ -3,6 +3,7 @@ package com.nex.pic
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
@@ -67,7 +68,21 @@ class VideoActivity : BaseActivity() {
             }
             w
         }
-        val c = MediaController(this)
+        // Jendela kontrol memegang fokus dan bawaannya menelan tombol kembali (cuma menutup kontrol).
+        // Di sini tombol kembali langsung menutup pemutar, baik saat play maupun pause.
+        val act = this
+        val c = object : MediaController(this) {
+            override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+                if (event.keyCode == KeyEvent.KEYCODE_BACK || event.keyCode == KeyEvent.KEYCODE_ESCAPE) {
+                    if (event.action == KeyEvent.ACTION_UP) {
+                        hide()
+                        act.finish()
+                    }
+                    return true
+                }
+                return super.dispatchKeyEvent(event)
+            }
+        }
         c.setMediaPlayer(vv)
         c.setAnchorView(anchor)
         mc = c
