@@ -2,6 +2,7 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
     <PreferenceCategory android:title="@string/cat_viewer" app:iconSpaceReserved="false">
         <SwitchPreferenceCompat android:key="last_album" android:title="@string/last_album" android:summary="@string/last_album_sum" android:defaultValue="false" app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat android:key="auto_open_full" android:title="@string/auto_open_full" android:summary="@string/auto_open_full_sum" android:defaultValue="false" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat android:key="tap_swap" android:title="@string/tap_swap" android:summary="@string/tap_swap_sum" android:defaultValue="false" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat android:key="auto_hide_nav" android:title="@string/auto_hide_nav" android:summary="@string/auto_hide_nav_sum" android:defaultValue="true" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat android:key="zoom_buttons" android:title="@string/zoom_buttons" android:summary="@string/zoom_buttons_sum" android:defaultValue="true" app:iconSpaceReserved="false" />

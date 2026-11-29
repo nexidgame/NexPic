@@ -46,6 +46,8 @@ object Prefs {
     val albumHorizontal: Boolean get() = sp.getBoolean("album_horizontal", false)
     /** Sembunyikan bilah status sistem di seluruh aplikasi. Default nonaktif. */
     val hideStatusBar: Boolean get() = sp.getBoolean("hide_status_bar", false)
+    /** Foto langsung tampil layar penuh, video langsung diputar saat diketuk. Default nonaktif. */
+    val autoOpen: Boolean get() = sp.getBoolean("auto_open_full", false)
     /** Sembunyikan otomatis bilah navigasi sistem saat foto tampilan penuh. Default aktif. */
     val autoHideNav: Boolean get() = sp.getBoolean("auto_hide_nav", true)
     val clearOnExit: Boolean get() = sp.getBoolean("clear_on_exit", false)

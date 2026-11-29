@@ -136,6 +136,12 @@ class MediaListActivity : BaseActivity() {
     }
 
     private fun openViewer(pos: Int, autoplay: Boolean) {
+        val m = items.getOrNull(pos)
+        if (!autoplay && Prefs.autoOpen && m != null && m.isVideo) {
+            // "Foto/video otomatis dibuka": video langsung diputar tanpa lewat penampil
+            startActivity(Intent(this, VideoActivity::class.java).setData(m.uri).putExtra("name", m.name))
+            return
+        }
         ViewerActivity.start(this, bucket, from, to, pos, autoplay, sortKey)
     }
 

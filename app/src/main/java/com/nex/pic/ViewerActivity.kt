@@ -56,7 +56,7 @@ class ViewerActivity : BaseActivity() {
     private val items = ArrayList<MediaItem>()
     private lateinit var adapter: PagerAdapter
     private var playing = false
-    private var barsVisible = true
+    private var barsVisible = !Prefs.autoOpen
     private var inset = Insets.NONE
 
     private val tick = object : Runnable {
@@ -81,6 +81,11 @@ class ViewerActivity : BaseActivity() {
             w
         }
 
+        if (!barsVisible) {
+            // "Foto/video otomatis dibuka": foto langsung tampil layar penuh tanpa bilah
+            b.appBar.alpha = 0f
+            b.appBar.visibility = View.INVISIBLE
+        }
         b.toolbar.setNavigationOnClickListener { finish() }
         b.toolbar.inflateMenu(R.menu.menu_viewer)
         val white = ColorStateList.valueOf(Color.WHITE)

@@ -10,6 +10,10 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 
 class VideoActivity : BaseActivity() {
+    // "Foto/video otomatis dibuka": video diputar layar penuh tanpa bilah sistem
+    override fun hideStatusNow() = Prefs.hideStatusBar || Prefs.autoOpen
+    override fun hideNavNow() = Prefs.autoOpen
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))

@@ -145,6 +145,8 @@
     <string name="auto_hide_nav_sum">Bilah navigasi disembunyikan saat foto dilihat dalam tampilan penuh; geser dari tepi bawah untuk menampilkannya sebentar</string>
     <string name="last_album">Buka album terakhir</string>
     <string name="last_album_sum">Buka album yang terakhir dilihat saat memulai aplikasi</string>
+    <string name="auto_open_full">Foto/video otomatis dibuka</string>
+    <string name="auto_open_full_sum">Foto langsung tampil layar penuh dan video langsung diputar saat diketuk; ketuk layar untuk menampilkan bilah</string>
     <string name="tap_swap">Ketuk sekali untuk memperbesar</string>
     <string name="tap_swap_sum">Ketuk sekali memperbesar dan ketuk dua kali menampilkan bilah tindakan, atau sebaliknya</string>
     <string name="zoom_buttons">Tampilkan kontrol di bagian bawah</string>
