@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.WindowManager
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.MediaController
@@ -102,15 +103,34 @@ class VideoActivity : BaseActivity() {
         })
     }
 
+    /**
+     * Tampilkan kontrol, lalu buat jendelanya tidak menerima fokus. Jendela MediaController bawaan memegang fokus
+     * dan menelan tombol kembali (hanya menutup kontrol), jadi kembali harus dua kali. Tanpa fokus, tombol kembali
+     * sampai ke aktivitas dan langsung keluar; sentuhan pada tombol kontrol tetap berfungsi.
+     */
+    private fun showControls() {
+        val c = mc ?: return
+        c.show(0)
+        val decor = c.rootView
+        val lp = decor.layoutParams as? WindowManager.LayoutParams ?: return
+        if (lp.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE == 0) {
+            lp.flags = lp.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            try {
+                windowManager.updateViewLayout(decor, lp)
+            } catch (e: Exception) {
+            }
+        }
+    }
+
     private fun setBars(show: Boolean) {
         barsShown = show
         applySystemBars()
-        if (show) mc?.show(0) else mc?.hide()
+        if (show) showControls() else mc?.hide()
     }
 
     override fun onResume() {
         super.onResume()
-        if (barsShown) window.decorView.post { mc?.show(0) }
+        if (barsShown) window.decorView.post { showControls() }
     }
 
     override fun onPause() {
