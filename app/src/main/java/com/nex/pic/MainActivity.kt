@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.GravityCompat
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.nex.pic.databinding.ActivityMainBinding
 import java.util.concurrent.Executors
@@ -34,6 +35,7 @@ class MainActivity : BaseActivity() {
     private val ops = MediaOps(this)
     private var selected: Set<Long> = emptySet()
     private var albumList: List<Album> = emptyList()
+    private var horizontal = false
 
     private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
     private val authLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -53,8 +55,8 @@ class MainActivity : BaseActivity() {
 
         adapter = TileAdapter({ _, t -> if (mode == 0 && selected.isNotEmpty()) toggle(t.key) else open(t) }, { _, t -> if (mode == 0) toggle(t.key) })
         b.list.adapter = adapter
-        b.list.layoutManager = GridLayoutManager(this, 2)
         setupGrid()
+        b.list.viewTreeObserver.addOnGlobalLayoutListener { fitCells() }
 
         b.toolbar.setNavigationOnClickListener { if (selected.isNotEmpty()) clearSel() else b.drawer.open() }
         b.toolbar.setOnMenuItemClickListener { onMenu(it.itemId) }
@@ -113,6 +115,7 @@ class MainActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
+        setupGrid() // pengaturan "Navigasi horizontal"/ukuran thumbnail bisa berubah dari Setelan
         if (!hasPerm() && !asked) {
             asked = true
             permLauncher.launch(perms())
@@ -145,10 +148,42 @@ class MainActivity : BaseActivity() {
 
     private fun hasPerm() = perms().all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }
 
+    /** Grid vertikal (bawaan) atau, bila "Navigasi horizontal" aktif, baris tetap yang bergulir menyamping. */
     private fun setupGrid() {
-        val factor = if (mode == 0) 1.5f else 1.3f
-        val spans = max(2, (resources.configuration.screenWidthDp / (Prefs.targetDp * factor)).toInt())
-        (b.list.layoutManager as GridLayoutManager).spanCount = spans
+        val cur = b.list.layoutManager as? GridLayoutManager
+        if (Prefs.albumHorizontal) {
+            val land = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            val base = when (Prefs.thumbSize) {
+                "small" -> 5
+                "large" -> 3
+                else -> 4
+            }
+            val rows = if (land) max(2, base - 2) else base
+            if (!horizontal || cur == null || cur.orientation != RecyclerView.HORIZONTAL || cur.spanCount != rows) {
+                // perkiraan awal; ukuran pasnya dihitung ulang di fitCells() setelah layout
+                adapter.cell = (resources.displayMetrics.heightPixels * 0.88f / rows).toInt()
+                b.list.layoutManager = GridLayoutManager(this, rows, RecyclerView.HORIZONTAL, false)
+            }
+            horizontal = true
+        } else {
+            val factor = if (mode == 0) 1.5f else 1.3f
+            val spans = max(2, (resources.configuration.screenWidthDp / (Prefs.targetDp * factor)).toInt())
+            if (horizontal || cur == null || cur.orientation != RecyclerView.VERTICAL) {
+                adapter.cell = 0
+                b.list.layoutManager = GridLayoutManager(this, spans)
+            } else cur.spanCount = spans
+            horizontal = false
+        }
+    }
+
+    /** Grid horizontal: kotak persegi dengan sisi = tinggi area daftar dibagi jumlah baris. */
+    private fun fitCells() {
+        if (!horizontal) return
+        val lm = b.list.layoutManager as? GridLayoutManager ?: return
+        val avail = b.list.height - b.list.paddingTop - b.list.paddingBottom
+        if (avail <= 0) return
+        val c = avail / lm.spanCount
+        if (c != adapter.cell) b.list.post { if (horizontal) adapter.cell = c }
     }
 
     private fun refresh() {

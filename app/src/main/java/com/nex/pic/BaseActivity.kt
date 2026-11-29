@@ -19,6 +19,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.forEach
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updatePadding
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.appbar.MaterialToolbar
@@ -44,6 +45,31 @@ abstract class BaseActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (themeVer != ThemeState.version) recreate()
+        applySystemBars()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // dialog/menu bisa memunculkan kembali bilah sistem; terapkan ulang saat jendela kembali fokus
+        if (hasFocus) applySystemBars()
+    }
+
+    /** Apakah bilah status harus disembunyikan sekarang. Penampil menambah kondisi tampilan penuh. */
+    protected open fun hideStatusNow(): Boolean = Prefs.hideStatusBar
+
+    /** Apakah bilah navigasi harus disembunyikan sekarang. Bawaan: tidak pernah. */
+    protected open fun hideNavNow(): Boolean = false
+
+    /** Menerapkan pengaturan "Sembunyikan bilah status" dan "Sembunyikan otomatis bilah navigasi". */
+    protected fun applySystemBars() {
+        val c = WindowCompat.getInsetsController(window, window.decorView)
+        val hideStatus = hideStatusNow()
+        val hideNav = hideNavNow()
+        val status = WindowInsetsCompat.Type.statusBars()
+        val nav = WindowInsetsCompat.Type.navigationBars()
+        c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (hideStatus) c.hide(status) else c.show(status)
+        if (hideNav) c.hide(nav) else c.show(nav)
     }
 
     private fun applyNexTheme() {

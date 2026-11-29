@@ -42,7 +42,12 @@ object Prefs {
     val lastAlbum: Boolean get() = sp.getBoolean("last_album", false)
     val tapSwap: Boolean get() = sp.getBoolean("tap_swap", false)
     val zoomButtons: Boolean get() = sp.getBoolean("zoom_buttons", true)
-    val navHorizontal: Boolean get() = sp.getBoolean("nav_horizontal", true)
+    /** Daftar album bergulir menyamping (kolom), bukan ke bawah. Default nonaktif. */
+    val albumHorizontal: Boolean get() = sp.getBoolean("album_horizontal", false)
+    /** Sembunyikan bilah status sistem di seluruh aplikasi. Default nonaktif. */
+    val hideStatusBar: Boolean get() = sp.getBoolean("hide_status_bar", false)
+    /** Sembunyikan otomatis bilah navigasi sistem saat foto tampilan penuh. Default aktif. */
+    val autoHideNav: Boolean get() = sp.getBoolean("auto_hide_nav", true)
     val clearOnExit: Boolean get() = sp.getBoolean("clear_on_exit", false)
 
     /** Urutan disimpan per folder: kunci "b<bucketId>" untuk album, "m<awalBulan>" untuk momen. */

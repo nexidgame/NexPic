@@ -138,7 +138,11 @@
     <string name="excluded_sum">Folder yang tidak dipindai (hilangkan centang untuk memulihkan)</string>
     <string name="no_excluded">Belum ada folder yang dikecualikan</string>
     <string name="nav_horizontal">Navigasi horizontal</string>
-    <string name="nav_horizontal_sum">Geser kiri-kanan untuk berpindah gambar (nonaktif: geser atas-bawah)</string>
+    <string name="nav_horizontal_sum">Daftar album digeser kiri-kanan (nonaktif: geser atas-bawah)</string>
+    <string name="hide_status_bar">Sembunyikan bilah status</string>
+    <string name="hide_status_bar_sum">Bilah status di atas layar disembunyikan; geser dari tepi atas untuk menampilkannya sebentar</string>
+    <string name="auto_hide_nav">Sembunyikan otomatis bilah navigasi</string>
+    <string name="auto_hide_nav_sum">Bilah navigasi disembunyikan saat foto dilihat dalam tampilan penuh; geser dari tepi bawah untuk menampilkannya sebentar</string>
     <string name="last_album">Buka album terakhir</string>
     <string name="last_album_sum">Buka album yang terakhir dilihat saat memulai aplikasi</string>
     <string name="tap_swap">Ketuk sekali untuk memperbesar</string>

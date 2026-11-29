@@ -23,6 +23,14 @@ class TileAdapter(
             notifyDataSetChanged()
         }
 
+    /** Ukuran sisi kotak (px) untuk grid horizontal; 0 = ukuran bawaan (grid vertikal). */
+    var cell: Int = 0
+        set(v) {
+            if (field == v) return
+            field = v
+            notifyDataSetChanged()
+        }
+
     var selected: Set<Long> = emptySet()
         set(v) {
             field = v
@@ -37,6 +45,12 @@ class TileAdapter(
     override fun onBindViewHolder(h: VH, position: Int) {
         val t = tiles[position]
         val b = h.b
+        val lp = b.root.layoutParams
+        if (cell > 0) {
+            if (lp == null || lp.width != cell || lp.height != cell) b.root.layoutParams = RecyclerView.LayoutParams(cell, cell)
+        } else if (lp == null || lp.width != ViewGroup.LayoutParams.MATCH_PARENT || lp.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
+            b.root.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
         val req = Glide.with(b.img).load(t.item.uri).signature(ObjectKey("${t.item.modified}_${t.item.size}")).override(320)
         if (Prefs.squareThumbs) req.centerCrop().into(b.img) else req.fitCenter().into(b.img)
         b.labels.visibility = if (t.title == null) View.GONE else View.VISIBLE

@@ -88,7 +88,6 @@ class ViewerActivity : BaseActivity() {
         b.toolbar.overflowIcon?.mutate()?.setTint(Color.WHITE)
         b.toolbar.setOnMenuItemClickListener { onMenu(it.itemId) }
         b.infoBtn.setOnClickListener { cur()?.let { ops.details(listOf(it)) } }
-        b.pager.orientation = if (Prefs.navHorizontal) ViewPager2.ORIENTATION_HORIZONTAL else ViewPager2.ORIENTATION_VERTICAL
         b.zoomIn.setOnClickListener { currentZoom()?.zoomBy(1.6f) }
         b.zoomOut.setOnClickListener { currentZoom()?.zoomBy(1f / 1.6f) }
         val zb = if (Prefs.zoomButtons) View.VISIBLE else View.GONE
@@ -175,6 +174,7 @@ class ViewerActivity : BaseActivity() {
     private fun updateInfo(pos: Int) {
         val it = items.getOrNull(pos) ?: return
         updateMenu(it.isVideo)
+        applySystemBars()
         b.toolbar.title = it.name
         val res = if (it.width > 0) "${it.width}x${it.height}" else ""
         val date = if (it.dateTaken > 0) DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(it.dateTaken)) else ""
@@ -186,13 +186,14 @@ class ViewerActivity : BaseActivity() {
         if (playing) stopSlideshow() else setBars(!barsVisible)
     }
 
+    override fun hideStatusNow() = Prefs.hideStatusBar || !barsVisible
+
+    /** Tampilan penuh: foto ikut pengaturan "Sembunyikan otomatis bilah navigasi"; video tetap seperti semula (disembunyikan). */
+    override fun hideNavNow() = !barsVisible && (cur()?.isVideo == true || Prefs.autoHideNav)
+
     private fun setBars(show: Boolean) {
         barsVisible = show
-        val c = WindowCompat.getInsetsController(window, b.root)
-        if (show) c.show(WindowInsetsCompat.Type.systemBars()) else {
-            c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            c.hide(WindowInsetsCompat.Type.systemBars())
-        }
+        applySystemBars()
         fade(b.appBar, show)
         fade(b.infoBar, show && Prefs.infoBar)
     }
