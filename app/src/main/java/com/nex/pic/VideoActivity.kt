@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.MediaController
 import android.widget.VideoView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
@@ -75,7 +76,15 @@ class VideoActivity : BaseActivity() {
             if (e.action == MotionEvent.ACTION_UP) setBars(!barsShown)
             true
         }
-        vv.setOnCompletionListener { setBars(true) }
+        // video habis diputar -> langsung keluar kembali ke daftar album
+        vv.setOnCompletionListener { finish() }
+        // tombol/gestur kembali (saat play maupun pause) -> langsung keluar, tanpa menutup kontrol dulu
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                mc?.hide()
+                finish()
+            }
+        })
     }
 
     private fun setBars(show: Boolean) {
