@@ -28,3 +28,4 @@ dengan tanda tangan berbeda. Agar stabil, tambahkan di *Settings → Secrets →
 ## Build lokal
 JDK 17 + Android SDK 36, lalu `gradle assembleRelease` (Gradle 8.13).
 Untuk membuat wrapper: `gradle wrapper --gradle-version 8.13`.
+- Video (opsional, Setelan > Menu tampilan, default nonaktif): **Geser untuk Volume** (sisi kanan), **Geser untuk Kecerahan** (sisi kiri), **Geser Durasi Video** (geser horizontal untuk maju/mundur)

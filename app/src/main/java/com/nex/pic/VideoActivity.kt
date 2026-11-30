@@ -1,6 +1,17 @@
 package com.nex.pic
 
 import android.graphics.Color
+import android.content.res.Configuration
+import android.media.AudioManager
+import android.os.SystemClock
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.RelativeSizeSpan
+import android.provider.Settings
+import android.view.ViewConfiguration
+import android.widget.TextView
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import android.os.Bundle
 import android.view.Gravity
 import android.view.KeyEvent
@@ -20,6 +31,25 @@ class VideoActivity : BaseActivity() {
 
     private var barsShown = false
     private var mc: MediaController? = null
+    private var seekText: TextView? = null
+    private var volPanel: LevelIndicator? = null
+    private var brightPanel: LevelIndicator? = null
+    private val hideOverlay = Runnable {
+        seekText?.visibility = View.GONE
+        volPanel?.visibility = View.GONE
+        brightPanel?.visibility = View.GONE
+    }
+    private var lastSeekAt = 0L
+
+    // state gestur geser (khusus video)
+    private var gDownX = 0f
+    private var gDownY = 0f
+    private var gMode = 0 // 0 belum ditentukan, 1 volume, 2 kecerahan, 3 durasi, 4 diabaikan
+    private var gMoved = false
+    private var gStartVol = 0f
+    private var gStartBright = 0.5f
+    private var gStartPos = 0
+    private var gSeekTarget = -1
 
     // Video diputar layar penuh tanpa bilah sistem (berlaku juga saat "Foto/video otomatis dibuka" tidak dicentang).
     // Saat layar diketuk, bilah atas (status) dan navigasi bawah muncul bersama kontrol; ketuk lagi untuk menyembunyikan.
@@ -83,8 +113,9 @@ class VideoActivity : BaseActivity() {
         c.setAnchorView(anchor)
         mc = c
         // ketukan ditangani sendiri: bilah sistem + kontrol tampil/sembunyi bersamaan
+        setupOverlay(root)
         vv.setOnTouchListener { _, e ->
-            if (e.action == MotionEvent.ACTION_UP) setBars(!barsShown)
+            onVideoTouch(e, vv)
             true
         }
         // video habis diputar: mode "Foto/video otomatis dibuka" langsung keluar ke daftar album;
@@ -118,6 +149,179 @@ class VideoActivity : BaseActivity() {
         }
     }
 
+    private fun anyGesture() = Prefs.swipeVolume || Prefs.swipeBrightness || Prefs.swipeSeek
+
+    private fun setupOverlay(root: FrameLayout) {
+        val d = resources.displayMetrics.density
+        // teks durasi di tengah layar: posisi besar, selisih waktu di bawahnya
+        val st = TextView(this).apply {
+            setTextColor(Color.WHITE)
+            textSize = 44f
+            gravity = Gravity.CENTER
+            setShadowLayer(10f, 0f, 2f, 0xCC000000.toInt())
+            visibility = View.GONE
+        }
+        root.addView(
+            st,
+            FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER)
+        )
+        seekText = st
+        // panel volume di kiri layar, panel kecerahan di kanan layar
+        val vp = LevelIndicator(this, R.drawable.ic_ov_volume).apply { visibility = View.GONE }
+        volPanel = vp
+        root.addView(
+            vp,
+            FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.START or Gravity.CENTER_VERTICAL)
+                .apply { marginStart = (24 * d).toInt() }
+        )
+        val bp = LevelIndicator(this, R.drawable.ic_ov_brightness).apply { visibility = View.GONE }
+        brightPanel = bp
+        root.addView(
+            bp,
+            FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.END or Gravity.CENTER_VERTICAL)
+                .apply { marginEnd = (24 * d).toInt() }
+        )
+    }
+
+    private fun showSeek(pos: Int, diff: Int) {
+        val tv = seekText ?: return
+        tv.removeCallbacks(hideOverlay)
+        val sign = if (diff >= 0) "+" else "-"
+        val sb = SpannableStringBuilder()
+        sb.append(fmt(pos))
+        sb.append("\n")
+        val b = sb.length
+        sb.append("[").append(sign).append(fmt(abs(diff))).append("]")
+        sb.setSpan(RelativeSizeSpan(0.55f), b, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        tv.text = sb
+        tv.visibility = View.VISIBLE
+    }
+
+    private fun showLevel(panel: LevelIndicator?, percent: Int, label: String) {
+        val p = panel ?: return
+        seekText?.removeCallbacks(hideOverlay)
+        p.label = label
+        p.percent = percent
+        p.visibility = View.VISIBLE
+    }
+
+    private fun hideOverlaySoon(delay: Long) {
+        val host = seekText ?: return
+        host.removeCallbacks(hideOverlay)
+        host.postDelayed(hideOverlay, delay)
+    }
+
+    private fun fmt(ms: Int): String {
+        val t = ms / 1000
+        val h = t / 3600
+        val m = (t % 3600) / 60
+        val s = t % 60
+        return if (h > 0) String.format("%d:%02d:%02d", h, m, s) else String.format("%02d:%02d", m, s)
+    }
+
+    /**
+     * Gestur khusus video (semua default nonaktif di Setelan > Menu tampilan):
+     * - geser vertikal sisi kanan = volume (panel di kiri), sisi kiri = kecerahan (panel di kanan)
+     * - geser horizontal = maju/mundur video langsung saat jari menempel (1 menit lebar layar potret, 2 menit lanskap)
+     * Bila semua gestur nonaktif, ketukan tetap menampilkan/menyembunyikan bilah seperti biasa.
+     */
+    private fun onVideoTouch(e: MotionEvent, vv: VideoView) {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                gDownX = e.x
+                gDownY = e.y
+                gMode = 0
+                gMoved = false
+                gSeekTarget = -1
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                gMode = 4
+                gMoved = true
+                gSeekTarget = -1
+                hideOverlaySoon(0)
+            }
+            MotionEvent.ACTION_MOVE -> if (anyGesture() && gMode != 4) handleMove(e, vv)
+            MotionEvent.ACTION_UP -> {
+                if (gMode == 3 && gSeekTarget >= 0) vv.seekTo(gSeekTarget)
+                val tap = if (anyGesture()) !gMoved else true
+                if (tap) setBars(!barsShown)
+                hideOverlaySoon(600)
+                gMode = 0
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                gMode = 0
+                gSeekTarget = -1
+                hideOverlaySoon(0)
+            }
+        }
+    }
+
+    private fun handleMove(e: MotionEvent, vv: VideoView) {
+        val dx = e.x - gDownX
+        val dy = e.y - gDownY
+        if (gMode == 0) {
+            val slop = ViewConfiguration.get(this).scaledTouchSlop
+            if (abs(dx) < slop && abs(dy) < slop) return
+            gMoved = true
+            // vertikal: sisi kiri = kecerahan (2), sisi kanan = volume (1); horizontal = durasi (3)
+            gMode = if (abs(dy) > abs(dx)) {
+                val left = gDownX < vv.width / 2f
+                if (left && Prefs.swipeBrightness) 2 else if (!left && Prefs.swipeVolume) 1 else 4
+            } else if (Prefs.swipeSeek) 3 else 4
+            when (gMode) {
+                1 -> {
+                    val am = getSystemService(AUDIO_SERVICE) as AudioManager
+                    gStartVol = am.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()
+                }
+                2 -> {
+                    val cur = window.attributes.screenBrightness
+                    gStartBright = if (cur >= 0f) cur else try {
+                        Settings.System.getInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS) / 255f
+                    } catch (ex: Exception) {
+                        0.5f
+                    }
+                }
+                3 -> gStartPos = vv.currentPosition
+            }
+        }
+        val frac = -dy / (vv.height * 0.7f)
+        when (gMode) {
+            1 -> {
+                val am = getSystemService(AUDIO_SERVICE) as AudioManager
+                val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                val v = (gStartVol + frac * max).coerceIn(0f, max.toFloat())
+                try {
+                    am.setStreamVolume(AudioManager.STREAM_MUSIC, v.roundToInt(), 0)
+                } catch (ex: Exception) {
+                }
+                showLevel(volPanel, (v / max * 100).roundToInt(), v.roundToInt().toString())
+            }
+            2 -> {
+                val b = (gStartBright + frac).coerceIn(0.01f, 1f)
+                val lp = window.attributes
+                lp.screenBrightness = b
+                window.attributes = lp
+                showLevel(brightPanel, (b * 100).roundToInt(), (b * 15).roundToInt().toString())
+            }
+            3 -> {
+                val dur = vv.duration
+                if (dur <= 0) return
+                // lebar layar penuh = 1 menit (potret) atau 2 menit (lanskap)
+                val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                val range = if (landscape) 120_000 else 60_000
+                val delta = (dx / vv.width * range).toInt()
+                gSeekTarget = (gStartPos + delta).coerceIn(0, dur)
+                // pindah posisi langsung saat jari masih menempel (dibatasi ~10x per detik)
+                val now = SystemClock.uptimeMillis()
+                if (now - lastSeekAt >= 100) {
+                    lastSeekAt = now
+                    vv.seekTo(gSeekTarget)
+                }
+                showSeek(gSeekTarget, gSeekTarget - gStartPos)
+            }
+        }
+    }
+
     private fun setBars(show: Boolean) {
         barsShown = show
         applySystemBars()
@@ -127,6 +331,14 @@ class VideoActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         if (barsShown) window.decorView.post { showControls() }
+    }
+
+    override fun onDestroy() {
+        // kecerahan hasil gestur hanya berlaku di layar pemutar; kembalikan ke pengaturan sistem
+        val lp = window.attributes
+        lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        window.attributes = lp
+        super.onDestroy()
     }
 
     override fun onPause() {

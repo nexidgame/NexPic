@@ -52,6 +52,10 @@ object Prefs {
     val autoOpen: Boolean get() = sp.getBoolean("auto_open_full", false)
     /** Sembunyikan otomatis bilah navigasi sistem saat foto tampilan penuh. Default aktif. */
     val autoHideNav: Boolean get() = sp.getBoolean("auto_hide_nav", true)
+    /** Gestur khusus video (pemutar layar penuh). Semua default nonaktif. */
+    val swipeVolume: Boolean get() = sp.getBoolean("swipe_volume", false)
+    val swipeBrightness: Boolean get() = sp.getBoolean("swipe_brightness", false)
+    val swipeSeek: Boolean get() = sp.getBoolean("swipe_seek", false)
     val clearOnExit: Boolean get() = sp.getBoolean("clear_on_exit", false)
 
     /** Urutan disimpan per folder: kunci "b<bucketId>" untuk album, "m<awalBulan>" untuk momen. */

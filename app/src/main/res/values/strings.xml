@@ -149,6 +149,12 @@
     <string name="last_album_sum">Buka album yang terakhir dilihat saat memulai aplikasi</string>
     <string name="auto_open_full">Foto/video otomatis dibuka</string>
     <string name="auto_open_full_sum">Foto langsung tampil layar penuh dan video langsung diputar saat diketuk; ketuk layar untuk menampilkan bilah</string>
+    <string name="swipe_volume">Geser untuk Volume</string>
+    <string name="swipe_volume_sum">Geser vertikal di sisi kanan layar untuk mengatur suara</string>
+    <string name="swipe_brightness">Geser untuk Kecerahan</string>
+    <string name="swipe_brightness_sum">Geser vertikal di sisi kiri layar untuk mengatur kecerahan</string>
+    <string name="swipe_seek">Geser Durasi Video</string>
+    <string name="swipe_seek_sum">Geser horizontal di layar untuk memajukan atau memundurkan video</string>
     <string name="tap_swap">Ketuk sekali untuk memperbesar</string>
     <string name="tap_swap_sum">Ketuk sekali memperbesar dan ketuk dua kali menampilkan bilah tindakan, atau sebaliknya</string>
     <string name="zoom_buttons">Tampilkan kontrol di bagian bawah</string>
