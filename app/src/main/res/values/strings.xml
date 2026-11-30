@@ -80,6 +80,8 @@
     <string name="cat_viewer">Penampil</string>
     <string name="info_bar">Tampilkan info di bagian bawah</string>
     <string name="info_bar_sum">Resolusi dan tanggal gambar</string>
+    <string name="smooth_zoom">Zoom dan geser halus</string>
+    <string name="smooth_zoom_sum">Foto meluncur dengan momentum saat digeser, zoom lebih mulus, dan memantul lembut di tepi</string>
     <string name="double_tap">Zoom ketuk dua kali</string>
 
     <string name="lock_app">Akses dengan kunci layar</string>

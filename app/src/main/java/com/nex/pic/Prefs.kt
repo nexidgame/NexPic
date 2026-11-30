@@ -24,6 +24,8 @@ object Prefs {
     val slideInterval: Int get() = (sp.getString("slide_interval", "3") ?: "3").toIntOrNull() ?: 3
     val slideRandom: Boolean get() = sp.getBoolean("slide_random", false)
     val slideFade: Boolean get() = sp.getBoolean("slide_fade", true)
+    /** Zoom dan geser halus: fling (momentum), zoom dianimasikan, pantulan di tepi. Default nonaktif. */
+    val smoothZoom: Boolean get() = sp.getBoolean("smooth_zoom", false)
     val doubleTapZoom: Float get() = (sp.getString("double_tap_zoom", "2.5") ?: "2.5").toFloatOrNull() ?: 2.5f
 
     var thumbSize: String

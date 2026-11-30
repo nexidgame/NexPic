@@ -8,7 +8,7 @@ Galeri Android bergaya **Material 3** (`com.nex.pic`), Android 11 – 16 (API 30
 - Ikon adaptif + ikon bertema (themed icon), splash screen animasi
 - Layar tinggi, display cutout, layar lipat (jumlah kolom menyesuaikan lebar jendela)
 - Album, Momen (per bulan), urutan, pencarian, ukuran thumbnail
-- Penampil: **ketuk dua kali = zoom, ketuk dua kali lagi = kembali 100%**, **cubit dua jari = zoom in/out**, geser antar gambar
+- Penampil: **ketuk dua kali = zoom, ketuk dua kali lagi = kembali 100%**, **cubit dua jari = zoom in/out**, geser antar gambar; opsi **Zoom dan geser halus** (Setelan > Menu tampilan) untuk geser meluncur (fling), zoom mulus, dan pantulan di tepi
 - Slideshow, hapus / ganti nama / bagikan / detail, pemutar video, kunci aplikasi (kunci layar perangkat)
 - Rotasi (kiri / kanan / 180°), **Sunting** (potong, balik, menyusut), **Pindahkan ke**, **Salin ke**, **Perbaiki tanggal**, **Tampilkan di peta**
 - Urutan disimpan **per folder**; folder bisa disembunyikan, dikecualikan, atau diganti namanya
