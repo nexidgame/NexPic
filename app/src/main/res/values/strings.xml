@@ -24,6 +24,7 @@
     <string name="rename">Ganti nama</string>
     <string name="delete">Hapus</string>
     <string name="share">Bagikan</string>
+    <string name="share_more">Lainnya…</string>
     <string name="set_as">Pilih sebagai</string>
     <string name="details">Detail</string>
     <string name="need_perm">Izinkan akses foto dan video agar galeri dapat ditampilkan.</string>

@@ -1,5 +1,7 @@
 package com.nex.pic
 
+import android.content.ClipData
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -206,22 +208,50 @@ class VideoActivity : BaseActivity() {
         return true
     }
 
-    /** Panel berbagi ditempel di dalam layar (bukan jendela popup) supaya jalan di portrait maupun landscape. */
+    /** Panel berbagi ditempel di dalam layar (bukan jendela popup). Selalu ada jalan keluar ke menu berbagi sistem. */
     private fun openSharePanel(root: FrameLayout, item: MediaItem) {
-        if (closeSharePanel()) return
-        val rows = ops.shareRows(listOf(item))
+        // ketuk di luar panel menghapus view-nya tanpa mengosongkan sharePanel, jadi cek apakah masih terpasang
+        if (sharePanel?.isAttachedToWindow == true) {
+            closeSharePanel()
+            return
+        }
+        sharePanel = null
+        val rows = try { ops.shareRows(listOf(item)) } catch (e: Exception) { emptyList() }
         if (rows.isEmpty()) {
-            toast(R.string.no_app)
+            systemShare(item)
             return
         }
         val d = resources.displayMetrics.density
         val bar = topBar
-        val wrapped = rows.map { r -> PopupPanel.Row(r.icon, r.label, r.color) { sharePanel = null; r.onClick() } }
-        sharePanel = PopupPanel.inline(
-            this, root, wrapped,
-            top = (bar?.height ?: 0) + (4 * d).toInt(),
-            end = (bar?.paddingRight ?: 0) + (8 * d).toInt()
-        )
+        val wrapped = rows.map { r -> PopupPanel.Row(r.icon, r.label, r.color) { sharePanel = null; r.onClick() } } +
+            PopupPanel.Row(PopupPanel.tinted(this, R.drawable.ic_share, Color.WHITE), getString(R.string.share_more)) {
+                sharePanel = null
+                systemShare(item)
+            }
+        try {
+            sharePanel = PopupPanel.inline(
+                this, root, wrapped,
+                top = (bar?.height ?: 0) + (4 * d).toInt(),
+                end = (bar?.paddingRight ?: 0) + (8 * d).toInt()
+            )
+        } catch (e: Exception) {
+            systemShare(item)
+        }
+    }
+
+    /** Menu berbagi bawaan sistem: dipakai bila daftar aplikasi kosong atau sebagai pilihan "Lainnya". */
+    private fun systemShare(item: MediaItem) {
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = if (item.mime.startsWith("video")) item.mime else "video/*"
+            putExtra(Intent.EXTRA_STREAM, item.uri)
+            clipData = ClipData.newRawUri(null, item.uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        try {
+            startActivity(Intent.createChooser(send, getString(R.string.share)))
+        } catch (e: Exception) {
+            toast(R.string.no_app)
+        }
     }
 
     private fun fadeTopBar(show: Boolean) {

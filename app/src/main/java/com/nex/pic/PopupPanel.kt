@@ -147,7 +147,10 @@ object PopupPanel {
                     marginEnd = end
                 }
         )
+        // elevasi tinggi + bringToFront: pasti di atas video dan kontrol lain
+        container.elevation = dp(40).toFloat()
         host.addView(container, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        container.bringToFront()
         return container
     }
 }
