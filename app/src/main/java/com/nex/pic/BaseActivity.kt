@@ -147,7 +147,9 @@ abstract class BaseActivity : AppCompatActivity() {
     ) {
         val v = DialogInputBinding.inflate(layoutInflater)
         v.input.setText(initial)
-        v.input.setSelection(initial.length)
+        // seluruh teks langsung terseleksi (ganti nama tinggal ketik nama baru)
+        v.input.setSelectAllOnFocus(true)
+        v.input.selectAll()
         val builder = MaterialAlertDialogBuilder(this)
             .setTitle(title)
             .setView(v.root)
@@ -158,6 +160,7 @@ abstract class BaseActivity : AppCompatActivity() {
         dlg.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         dlg.show()
         v.input.requestFocus()
+        v.input.post { v.input.selectAll() }
     }
 
     /** Ganti nama banyak file: kolom pola + keterangan %Y %M %D %h %m %s. */
@@ -174,6 +177,7 @@ abstract class BaseActivity : AppCompatActivity() {
         dlg.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         dlg.show()
         v.input.requestFocus()
+        v.input.post { v.input.selectAll() }
     }
 
     /** Menu urutan: pilih item yang sama untuk membalik arah (↑ / ↓). */

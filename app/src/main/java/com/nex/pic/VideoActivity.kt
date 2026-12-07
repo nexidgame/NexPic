@@ -1,5 +1,7 @@
 package com.nex.pic
 
+import android.content.pm.ActivityInfo
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.content.res.Configuration
 import android.media.AudioManager
@@ -24,13 +26,19 @@ import android.widget.VideoView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.core.view.MenuItemCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.forEach
+import androidx.core.view.updatePadding
 import androidx.core.view.WindowInsetsCompat
+import com.google.android.material.appbar.MaterialToolbar
 
 class VideoActivity : BaseActivity() {
 
     private var barsShown = false
     private var mc: MediaController? = null
+    private var topBar: View? = null
+    private val ops by lazy { MediaOps(this) }
     private var seekText: TextView? = null
     private var volPanel: LevelIndicator? = null
     private var brightPanel: LevelIndicator? = null
@@ -92,6 +100,8 @@ class VideoActivity : BaseActivity() {
                 lp.bottomMargin = nav
                 anchor.layoutParams = lp
             }
+            val bars = w.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            topBar?.updatePadding(left = bars.left, top = bars.top, right = bars.right)
             w
         }
         // Jendela kontrol memegang fokus dan bawaannya menelan tombol kembali (cuma menutup kontrol).
@@ -114,6 +124,7 @@ class VideoActivity : BaseActivity() {
         mc = c
         // ketukan ditangani sendiri: bilah sistem + kontrol tampil/sembunyi bersamaan
         setupOverlay(root)
+        setupTopBar(root, uri = intent.data!!)
         vv.setOnTouchListener { _, e ->
             onVideoTouch(e, vv)
             true
@@ -146,6 +157,53 @@ class VideoActivity : BaseActivity() {
                 windowManager.updateViewLayout(decor, lp)
             } catch (e: Exception) {
             }
+        }
+    }
+
+    /**
+     * Bilah atas (muncul bersamaan dengan bilah sistem + kontrol saat layar diketuk):
+     * kembali, nama video, putar layar, bagikan. Berlaku di mode "Foto/video otomatis dibuka" aktif maupun tidak.
+     */
+    private fun setupTopBar(root: FrameLayout, uri: android.net.Uri) {
+        val bar = layoutInflater.inflate(R.layout.view_video_bar, root, false)
+        root.addView(
+            bar,
+            FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP)
+        )
+        bar.alpha = 0f
+        bar.visibility = View.GONE
+        topBar = bar
+        val tb = bar.findViewById<MaterialToolbar>(R.id.videoToolbar)
+        val item = MediaRepo.fromUri(this, uri)
+        tb.title = intent.getStringExtra("name") ?: item.name
+        tb.setNavigationOnClickListener {
+            mc?.hide()
+            finish()
+        }
+        tb.inflateMenu(R.menu.menu_video)
+        val white = ColorStateList.valueOf(Color.WHITE)
+        tb.menu.forEach { MenuItemCompat.setIconTintList(it, white) }
+        tb.setOnMenuItemClickListener {
+            when (it.itemId) {
+                R.id.action_orient -> {
+                    val land = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                    requestedOrientation = if (land) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    else ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                }
+                R.id.action_share -> ops.share(listOf(item), tb.findViewById<View>(R.id.action_share) ?: tb)
+            }
+            true
+        }
+    }
+
+    private fun fadeTopBar(show: Boolean) {
+        val v = topBar ?: return
+        v.animate().cancel()
+        if (show) {
+            v.visibility = View.VISIBLE
+            v.animate().alpha(1f).setDuration(150).start()
+        } else {
+            v.animate().alpha(0f).setDuration(150).withEndAction { v.visibility = View.GONE }.start()
         }
     }
 
@@ -325,6 +383,7 @@ class VideoActivity : BaseActivity() {
     private fun setBars(show: Boolean) {
         barsShown = show
         applySystemBars()
+        fadeTopBar(show)
         if (show) showControls() else mc?.hide()
     }
 

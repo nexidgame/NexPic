@@ -128,7 +128,7 @@ class MediaOps(private val act: ComponentActivity) {
             listOf(PopupPanel.Row(PopupPanel.tinted(act, R.drawable.ic_delete, red), label, red) {
                 ensureAllFiles { delete(items, done) }
             }),
-            dark = act is ViewerActivity
+            dark = act is ViewerActivity || act is VideoActivity
         )
     }
 
@@ -493,13 +493,13 @@ class MediaOps(private val act: ComponentActivity) {
             })
         }
         if (rows.isEmpty()) toast(R.string.no_app)
-        else PopupPanel.show(act, anchor, rows, dark = act is ViewerActivity)
+        else PopupPanel.show(act, anchor, rows, dark = act is ViewerActivity || act is VideoActivity)
     }
 
     /** Pilih sebagai: Wallpaper (layar potong di dalam aplikasi) atau aplikasi lain. */
     fun setAs(item: MediaItem, anchor: View? = null) {
         if (item.isVideo) return
-        val fg = if (act is ViewerActivity) android.graphics.Color.WHITE
+        val fg = if (act is ViewerActivity || act is VideoActivity) android.graphics.Color.WHITE
         else com.google.android.material.color.MaterialColors.getColor(act, com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.BLACK)
         PopupPanel.show(
             act, anchor,
@@ -509,7 +509,7 @@ class MediaOps(private val act: ComponentActivity) {
                 },
                 PopupPanel.Row(PopupPanel.tinted(act, R.drawable.ic_info, fg), act.getString(R.string.set_as_other)) { setAsOther(item) }
             ),
-            dark = act is ViewerActivity, topEnd = true
+            dark = act is ViewerActivity || act is VideoActivity, topEnd = true
         )
     }
 
