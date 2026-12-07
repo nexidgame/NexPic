@@ -441,17 +441,6 @@ class MediaOps(private val act: ComponentActivity) {
     }
 
     // ---------- lain-lain ----------
-    private class ShareTarget(val label: String, val pkgs: List<String>, val hints: List<String>, val requireHint: Boolean = false)
-
-    /** Berbagi hanya ke aplikasi ini (yang terpasang). */
-    private val shareTargets = listOf(
-        ShareTarget("Quick Share", listOf("com.google.android.gms", "com.samsung.android.app.sharelive"), listOf("nearby.sharing", "sharelive"), true),
-        ShareTarget("WhatsApp", listOf("com.whatsapp"), listOf("ContactPicker")),
-        ShareTarget("WhatsApp Business", listOf("com.whatsapp.w4b"), listOf("ContactPicker")),
-        ShareTarget("Instagram", listOf("com.instagram.android"), listOf("ShareHandlerActivity")),
-        ShareTarget("Facebook", listOf("com.facebook.katana"), listOf("ImplicitShareIntentHandler"))
-    )
-
     private fun shareIntent(items: List<MediaItem>): Intent {
         val i: Intent
         if (items.size == 1) {
@@ -470,37 +459,14 @@ class MediaOps(private val act: ComponentActivity) {
         return i
     }
 
-    private fun pickTarget(found: List<ResolveInfo>, t: ShareTarget): ResolveInfo? {
-        val c = found.filter { it.activityInfo.packageName in t.pkgs }
-        val hinted = c.firstOrNull { r -> t.hints.any { r.activityInfo.name.contains(it, ignoreCase = true) } }
-        return hinted ?: if (t.requireHint) null else c.firstOrNull()
-    }
-
+    /** Berbagi lewat menu berbagi bawaan sistem Android (satu atau banyak berkas). */
     fun share(items: List<MediaItem>, anchor: View? = null) {
         if (items.isEmpty()) return
-        val rows = shareRows(items)
-        if (rows.isEmpty()) toast(R.string.no_app)
-        else PopupPanel.show(act, anchor, rows, dark = act is ViewerActivity || act is VideoActivity)
-    }
-
-    /** Baris tujuan berbagi (Quick Share, WhatsApp, dst.) yang terpasang di perangkat. */
-    fun shareRows(items: List<MediaItem>): List<PopupPanel.Row> {
-        if (items.isEmpty()) return emptyList()
-        val base = shareIntent(items)
-        val pm = act.packageManager
-        val found: List<ResolveInfo> = try { pm.queryIntentActivities(base, 0) } catch (e: Exception) { emptyList() }
-        val rows = ArrayList<PopupPanel.Row>()
-        shareTargets.forEach { t ->
-            val ri = pickTarget(found, t) ?: return@forEach
-            rows.add(PopupPanel.Row(ri.loadIcon(pm), t.label) {
-                try {
-                    act.startActivity(Intent(base).setClassName(ri.activityInfo.packageName, ri.activityInfo.name))
-                } catch (e: Exception) {
-                    toast(R.string.no_app)
-                }
-            })
+        try {
+            act.startActivity(Intent.createChooser(shareIntent(items), act.getString(R.string.share)))
+        } catch (e: Exception) {
+            toast(R.string.no_app)
         }
-        return rows
     }
 
     /** Pilih sebagai: Wallpaper (layar potong di dalam aplikasi) atau aplikasi lain. */

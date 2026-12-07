@@ -1,7 +1,5 @@
 package com.nex.pic
 
-import android.content.ClipData
-import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -40,7 +38,6 @@ class VideoActivity : BaseActivity() {
     private var barsShown = false
     private var mc: MediaController? = null
     private var topBar: View? = null
-    private var sharePanel: View? = null
     private val ops by lazy { MediaOps(this) }
     private var seekText: TextView? = null
     private var volPanel: LevelIndicator? = null
@@ -138,7 +135,6 @@ class VideoActivity : BaseActivity() {
         // tombol/gestur kembali (saat play maupun pause) -> langsung keluar, tanpa menutup kontrol dulu
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (closeSharePanel()) return
                 mc?.hide()
                 finish()
             }
@@ -194,63 +190,9 @@ class VideoActivity : BaseActivity() {
                     requestedOrientation = if (land) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                     else ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                 }
-                R.id.action_share -> openSharePanel(root, item)
+                R.id.action_share -> ops.share(listOf(item))
             }
             true
-        }
-    }
-
-    /** Menutup panel berbagi bila sedang terbuka; true bila ada yang ditutup. */
-    private fun closeSharePanel(): Boolean {
-        val p = sharePanel ?: return false
-        sharePanel = null
-        (p.parent as? android.view.ViewGroup)?.removeView(p)
-        return true
-    }
-
-    /** Panel berbagi ditempel di dalam layar (bukan jendela popup). Selalu ada jalan keluar ke menu berbagi sistem. */
-    private fun openSharePanel(root: FrameLayout, item: MediaItem) {
-        // ketuk di luar panel menghapus view-nya tanpa mengosongkan sharePanel, jadi cek apakah masih terpasang
-        if (sharePanel?.isAttachedToWindow == true) {
-            closeSharePanel()
-            return
-        }
-        sharePanel = null
-        val rows = try { ops.shareRows(listOf(item)) } catch (e: Exception) { emptyList() }
-        if (rows.isEmpty()) {
-            systemShare(item)
-            return
-        }
-        val d = resources.displayMetrics.density
-        val bar = topBar
-        val wrapped = rows.map { r -> PopupPanel.Row(r.icon, r.label, r.color) { sharePanel = null; r.onClick() } } +
-            PopupPanel.Row(PopupPanel.tinted(this, R.drawable.ic_share, Color.WHITE), getString(R.string.share_more)) {
-                sharePanel = null
-                systemShare(item)
-            }
-        try {
-            sharePanel = PopupPanel.inline(
-                this, root, wrapped,
-                top = (bar?.height ?: 0) + (4 * d).toInt(),
-                end = (bar?.paddingRight ?: 0) + (8 * d).toInt()
-            )
-        } catch (e: Exception) {
-            systemShare(item)
-        }
-    }
-
-    /** Menu berbagi bawaan sistem: dipakai bila daftar aplikasi kosong atau sebagai pilihan "Lainnya". */
-    private fun systemShare(item: MediaItem) {
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = if (item.mime.startsWith("video")) item.mime else "video/*"
-            putExtra(Intent.EXTRA_STREAM, item.uri)
-            clipData = ClipData.newRawUri(null, item.uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        try {
-            startActivity(Intent.createChooser(send, getString(R.string.share)))
-        } catch (e: Exception) {
-            toast(R.string.no_app)
         }
     }
 
@@ -440,7 +382,6 @@ class VideoActivity : BaseActivity() {
 
     private fun setBars(show: Boolean) {
         barsShown = show
-        if (!show) closeSharePanel()
         applySystemBars()
         fadeTopBar(show)
         if (show) showControls() else mc?.hide()
@@ -451,7 +392,6 @@ class VideoActivity : BaseActivity() {
     // rotasi ditangani sendiri (tanpa membuat ulang aktivitas): terapkan ulang bilah sistem, kontrol, dan padding bilah atas
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        closeSharePanel()
         window.decorView.post {
             if (isDestroyed) return@post
             ViewCompat.requestApplyInsets(window.decorView)
