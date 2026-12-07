@@ -38,7 +38,7 @@ class VideoActivity : BaseActivity() {
     private var barsShown = false
     private var mc: MediaController? = null
     private var topBar: View? = null
-    private val ops by lazy { MediaOps(this) }
+    private val ops = MediaOps(this)
     private var seekText: TextView? = null
     private var volPanel: LevelIndicator? = null
     private var brightPanel: LevelIndicator? = null
