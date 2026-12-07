@@ -38,6 +38,7 @@ class VideoActivity : BaseActivity() {
     private var barsShown = false
     private var mc: MediaController? = null
     private var topBar: View? = null
+    private var sharePanel: View? = null
     private val ops by lazy { MediaOps(this) }
     private var seekText: TextView? = null
     private var volPanel: LevelIndicator? = null
@@ -135,6 +136,7 @@ class VideoActivity : BaseActivity() {
         // tombol/gestur kembali (saat play maupun pause) -> langsung keluar, tanpa menutup kontrol dulu
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (closeSharePanel()) return
                 mc?.hide()
                 finish()
             }
@@ -190,10 +192,36 @@ class VideoActivity : BaseActivity() {
                     requestedOrientation = if (land) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                     else ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                 }
-                R.id.action_share -> ops.share(listOf(item), tb.findViewById<View>(R.id.action_share) ?: tb)
+                R.id.action_share -> openSharePanel(root, item)
             }
             true
         }
+    }
+
+    /** Menutup panel berbagi bila sedang terbuka; true bila ada yang ditutup. */
+    private fun closeSharePanel(): Boolean {
+        val p = sharePanel ?: return false
+        sharePanel = null
+        (p.parent as? android.view.ViewGroup)?.removeView(p)
+        return true
+    }
+
+    /** Panel berbagi ditempel di dalam layar (bukan jendela popup) supaya jalan di portrait maupun landscape. */
+    private fun openSharePanel(root: FrameLayout, item: MediaItem) {
+        if (closeSharePanel()) return
+        val rows = ops.shareRows(listOf(item))
+        if (rows.isEmpty()) {
+            toast(R.string.no_app)
+            return
+        }
+        val d = resources.displayMetrics.density
+        val bar = topBar
+        val wrapped = rows.map { r -> PopupPanel.Row(r.icon, r.label, r.color) { sharePanel = null; r.onClick() } }
+        sharePanel = PopupPanel.inline(
+            this, root, wrapped,
+            top = (bar?.height ?: 0) + (4 * d).toInt(),
+            end = (bar?.paddingRight ?: 0) + (8 * d).toInt()
+        )
     }
 
     private fun fadeTopBar(show: Boolean) {
@@ -382,9 +410,25 @@ class VideoActivity : BaseActivity() {
 
     private fun setBars(show: Boolean) {
         barsShown = show
+        if (!show) closeSharePanel()
         applySystemBars()
         fadeTopBar(show)
         if (show) showControls() else mc?.hide()
+        // pasang ulang sebentar kemudian: setelah rotasi/jendela kontrol, sistem kadang mengabaikan perintah pertama
+        window.decorView.postDelayed({ if (!isDestroyed && barsShown == show) applySystemBars() }, 250)
+    }
+
+    // rotasi ditangani sendiri (tanpa membuat ulang aktivitas): terapkan ulang bilah sistem, kontrol, dan padding bilah atas
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        closeSharePanel()
+        window.decorView.post {
+            if (isDestroyed) return@post
+            ViewCompat.requestApplyInsets(window.decorView)
+            applySystemBars()
+            if (barsShown) showControls()
+        }
+        window.decorView.postDelayed({ if (!isDestroyed) applySystemBars() }, 300)
     }
 
     override fun onResume() {

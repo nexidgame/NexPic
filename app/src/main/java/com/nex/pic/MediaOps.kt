@@ -478,6 +478,14 @@ class MediaOps(private val act: ComponentActivity) {
 
     fun share(items: List<MediaItem>, anchor: View? = null) {
         if (items.isEmpty()) return
+        val rows = shareRows(items)
+        if (rows.isEmpty()) toast(R.string.no_app)
+        else PopupPanel.show(act, anchor, rows, dark = act is ViewerActivity || act is VideoActivity)
+    }
+
+    /** Baris tujuan berbagi (Quick Share, WhatsApp, dst.) yang terpasang di perangkat. */
+    fun shareRows(items: List<MediaItem>): List<PopupPanel.Row> {
+        if (items.isEmpty()) return emptyList()
         val base = shareIntent(items)
         val pm = act.packageManager
         val found: List<ResolveInfo> = try { pm.queryIntentActivities(base, 0) } catch (e: Exception) { emptyList() }
@@ -492,8 +500,7 @@ class MediaOps(private val act: ComponentActivity) {
                 }
             })
         }
-        if (rows.isEmpty()) toast(R.string.no_app)
-        else PopupPanel.show(act, anchor, rows, dark = act is ViewerActivity || act is VideoActivity)
+        return rows
     }
 
     /** Pilih sebagai: Wallpaper (layar potong di dalam aplikasi) atau aplikasi lain. */

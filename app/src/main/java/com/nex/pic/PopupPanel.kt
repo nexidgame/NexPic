@@ -8,6 +8,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupWindow
@@ -88,5 +89,65 @@ object PopupPanel {
         } else {
             pw.showAsDropDown(anchor, 0, 0, Gravity.END)
         }
+    }
+
+    /**
+     * Panel yang ditempel langsung di dalam layar (bukan jendela terpisah), rata kanan atas.
+     * Dipakai pemutar video layar penuh: jendela popup biasa mengambil fokus sehingga bilah sistem
+     * terganggu dan di posisi landscape bisa tidak tampil/tidak berfungsi.
+     * Ketuk di luar panel menutupnya. Mengembalikan view penampung agar bisa ditutup dari luar.
+     */
+    fun inline(act: Activity, host: FrameLayout, rows: List<Row>, top: Int, end: Int): View {
+        val d = act.resources.displayMetrics.density
+        fun dp(v: Int) = (v * d).toInt()
+        val container = FrameLayout(act).apply {
+            isClickable = true
+            setOnClickListener { (parent as? ViewGroup)?.removeView(this) }
+        }
+        val box = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(8), 0, dp(8))
+            background = GradientDrawable().apply {
+                setColor(0xFF1F2330.toInt())
+                cornerRadius = dp(16).toFloat()
+            }
+            elevation = dp(10).toFloat()
+            isClickable = true
+        }
+        val tv = TypedValue()
+        act.theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)
+        rows.forEach { r ->
+            val row = LinearLayout(act).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = dp(52)
+                minimumWidth = dp(210)
+                setPadding(dp(18), 0, dp(24), 0)
+                setBackgroundResource(tv.resourceId)
+                setOnClickListener {
+                    (container.parent as? ViewGroup)?.removeView(container)
+                    r.onClick()
+                }
+            }
+            if (r.icon != null) {
+                row.addView(ImageView(act).apply { setImageDrawable(r.icon) }, LinearLayout.LayoutParams(dp(26), dp(26)).apply { marginEnd = dp(16) })
+            }
+            row.addView(TextView(act).apply {
+                text = r.label
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                setTextColor(r.color ?: Color.WHITE)
+            })
+            box.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        container.addView(
+            box,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END)
+                .apply {
+                    topMargin = top.coerceAtLeast(0)
+                    marginEnd = end
+                }
+        )
+        host.addView(container, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        return container
     }
 }
