@@ -1,6 +1,7 @@
 package com.nex.pic
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Rect
 import android.graphics.drawable.ColorDrawable
 import android.util.AttributeSet
@@ -21,6 +22,7 @@ class MosaicView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = 
             addView(iv)
         }
     }
+    private val themeBg = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainer)
     private var count = 0
     private val d = resources.displayMetrics.density
 
@@ -66,12 +68,21 @@ class MosaicView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = 
             if (m == null) {
                 Glide.with(iv).clear(iv)
                 if (folder) {
+                    // folder tanpa media: kotak gelap dengan ikon folder abu-abu besar
                     val pad = (36 * d).toInt()
+                    iv.background = ColorDrawable(0xFF1C1C1E.toInt())
                     iv.scaleType = ImageView.ScaleType.FIT_CENTER
                     iv.setPadding(pad, pad, pad, pad)
+                    iv.imageTintList = ColorStateList.valueOf(0xFF8A8A8E.toInt())
                     iv.setImageResource(R.drawable.ic_folder)
-                } else iv.setImageDrawable(null)
+                } else {
+                    iv.background = ColorDrawable(themeBg)
+                    iv.imageTintList = null
+                    iv.setImageDrawable(null)
+                }
             } else {
+                iv.imageTintList = null
+                iv.background = ColorDrawable(themeBg)
                 iv.setPadding(0, 0, 0, 0)
                 iv.scaleType = ImageView.ScaleType.CENTER_CROP
                 Glide.with(iv).load(m.uri).signature(ObjectKey("${m.modified}_${m.size}")).override(280).centerCrop().into(iv)

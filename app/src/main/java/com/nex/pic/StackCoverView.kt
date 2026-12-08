@@ -1,6 +1,7 @@
 package com.nex.pic
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.drawable.ColorDrawable
 import android.util.AttributeSet
 import android.view.View
@@ -21,10 +22,12 @@ class StackCoverView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet
     private var pile = 0
     private var off = 0
 
+    private val themeBg = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainer)
+
     private fun cell(shade: Int): ImageView {
         val iv = ImageView(context)
         iv.scaleType = ImageView.ScaleType.CENTER_CROP
-        iv.background = ColorDrawable(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainer))
+        iv.background = ColorDrawable(0xFF1C1C1E.toInt())
         if (shade != 0) iv.setColorFilter(shade)
         return iv
     }
@@ -62,20 +65,47 @@ class StackCoverView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet
         if (m == null) {
             Glide.with(iv).clear(iv)
             if (folder) {
-                val pad = (28 * d).toInt()
+                // folder tanpa media: kartu gelap dengan ikon folder abu-abu
+                val pad = (22 * d).toInt()
+                iv.background = ColorDrawable(0xFF1C1C1E.toInt())
                 iv.scaleType = ImageView.ScaleType.FIT_CENTER
                 iv.setPadding(pad, pad, pad, pad)
+                iv.imageTintList = ColorStateList.valueOf(0xFF8A8A8E.toInt())
                 iv.setImageResource(R.drawable.ic_folder)
-            } else iv.setImageDrawable(null)
+            } else {
+                iv.background = ColorDrawable(themeBg)
+                iv.setPadding(0, 0, 0, 0)
+                iv.imageTintList = null
+                iv.setImageDrawable(null)
+            }
             return
         }
+        iv.imageTintList = null
+        iv.background = ColorDrawable(themeBg)
         iv.setPadding(0, 0, 0, 0)
         iv.scaleType = ImageView.ScaleType.CENTER_CROP
         Glide.with(iv).load(m.uri).signature(ObjectKey("${m.modified}_${m.size}")).override(360).centerCrop().into(iv)
     }
 
+    /** Lapisan kosong gelap (kartu di belakang folder tanpa media). */
+    private fun blank(iv: ImageView, color: Int) {
+        Glide.with(iv).clear(iv)
+        iv.imageTintList = null
+        iv.setPadding(0, 0, 0, 0)
+        iv.setImageDrawable(null)
+        iv.background = ColorDrawable(color)
+    }
+
     fun bind(items: List<MediaItem>, folder: Boolean) {
         load(front, items.getOrNull(0), folder)
+        if (folder && items.isEmpty()) {
+            // folder tanpa media tetap tampil bertumpuk: dua kartu gelap mengintip di belakang
+            mid.visibility = View.VISIBLE
+            back.visibility = View.VISIBLE
+            blank(mid, 0xFF141416.toInt())
+            blank(back, 0xFF0B0B0C.toInt())
+            return
+        }
         mid.visibility = if (items.size > 1) View.VISIBLE else View.GONE
         back.visibility = if (items.size > 2) View.VISIBLE else View.GONE
         if (items.size > 1) load(mid, items[1])
