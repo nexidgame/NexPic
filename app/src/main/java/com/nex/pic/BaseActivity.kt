@@ -224,6 +224,28 @@ abstract class BaseActivity : AppCompatActivity() {
      * Momen: hanya Grid / Daftar. Mode hanya mengubah daftar album/momen, bukan isi di dalamnya.
      */
     protected fun viewModeDialog(moments: Boolean, onChanged: () -> Unit) {
+        if (moments) {
+            viewModePopup(listOf("grid" to R.string.view_grid, "list" to R.string.view_list), Prefs.momentView, false,
+                { Prefs.momentView = it }, onChanged)
+        } else {
+            viewModePopup(
+                listOf(
+                    "default" to R.string.view_default, "stack" to R.string.view_stack,
+                    "grid" to R.string.view_grid, "list" to R.string.view_list
+                ),
+                Prefs.albumView, true, { Prefs.albumView = it }, onChanged
+            )
+        }
+    }
+
+    /** Popup kecil di kanan atas: pilihan mode (radio) dan, bila [explorer], kotak centang Penjelajah. */
+    protected fun viewModePopup(
+        modes: List<Pair<String, Int>>,
+        current: String,
+        explorer: Boolean,
+        onPick: (String) -> Unit,
+        onChanged: () -> Unit
+    ) {
         val d = resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
         val dlg = android.app.Dialog(this)
@@ -254,22 +276,14 @@ abstract class BaseActivity : AppCompatActivity() {
             r.addView(ctl)
             box.addView(r, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
-        val modes = if (moments) listOf("grid" to R.string.view_grid, "list" to R.string.view_list)
-        else listOf(
-            "default" to R.string.view_default,
-            "stack" to R.string.view_stack,
-            "grid" to R.string.view_grid,
-            "list" to R.string.view_list
-        )
-        val current = if (moments) Prefs.momentView else Prefs.albumView
         modes.forEach { (k, res) ->
             row(res, MaterialRadioButton(this).apply { isChecked = current == k }) {
-                if (moments) Prefs.momentView = k else Prefs.albumView = k
+                onPick(k)
                 dlg.dismiss()
                 onChanged()
             }
         }
-        if (!moments) row(R.string.view_explorer, MaterialCheckBox(this).apply { isChecked = Prefs.albumExplorer }) {
+        if (explorer) row(R.string.view_explorer, MaterialCheckBox(this).apply { isChecked = Prefs.albumExplorer }) {
             Prefs.albumExplorer = !Prefs.albumExplorer
             dlg.dismiss()
             onChanged()

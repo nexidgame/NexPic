@@ -42,6 +42,12 @@ object Prefs {
         get() = sp.getString("moment_view", "grid") ?: "grid"
         set(v) = sp.edit().putString("moment_view", v).apply()
 
+    /** Mode tampilan isi album / isi momen: grid | list (terpisah untuk album dan momen). */
+    fun mediaView(moment: Boolean): String =
+        sp.getString(if (moment) "moment_media_view" else "album_media_view", "grid") ?: "grid"
+    fun setMediaView(moment: Boolean, v: String) =
+        sp.edit().putString(if (moment) "moment_media_view" else "album_media_view", v).apply()
+
     /** Penjelajah: daftar album tampil sebagai penjelajah folder penyimpanan. */
     var albumExplorer: Boolean
         get() = sp.getBoolean("album_explorer", false)

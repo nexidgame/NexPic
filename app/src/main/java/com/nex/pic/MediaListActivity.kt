@@ -7,8 +7,12 @@ import android.os.Bundle
 import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.nex.pic.databinding.ActivityListBinding
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.Executors
 import kotlin.math.max
 
@@ -35,6 +39,8 @@ class MediaListActivity : BaseActivity() {
     private var title = ""
 
     private val hasBucket get() = bucket != NO_BUCKET
+    private val dateFmt by lazy { SimpleDateFormat("d MMM yyyy h.mm a", Locale.getDefault()) }
+    private val asList get() = Prefs.mediaView(!hasBucket) == "list"
 
     /** Album: urutan disimpan per folder. Momen: satu urutan bersama untuk semua bulan. */
     private val sortKey get() = if (hasBucket) "b$bucket" else "moments"
@@ -78,10 +84,21 @@ class MediaListActivity : BaseActivity() {
         setupGrid()
     }
 
+    /** Grid (bawaan) atau daftar (thumbnail kecil + nama berkas + tanggal). */
     private fun setupGrid() {
-        val spans = max(2, resources.configuration.screenWidthDp / Prefs.targetDp)
-        (b.list.layoutManager as GridLayoutManager).spanCount = spans
+        adapter.style = if (asList) 3 else 0
+        val lm = b.list.layoutManager
+        if (asList) {
+            if (lm == null || lm.javaClass != LinearLayoutManager::class.java) b.list.layoutManager = LinearLayoutManager(this)
+        } else {
+            val spans = max(2, resources.configuration.screenWidthDp / Prefs.targetDp)
+            if (lm is GridLayoutManager) lm.spanCount = spans else b.list.layoutManager = GridLayoutManager(this, spans)
+        }
     }
+
+    private fun tilesOf(l: List<MediaItem>): List<Tile> =
+        if (asList) l.map { Tile(it.id, it.name, null, it, dateFmt.format(Date(it.dateModified))) }
+        else l.map { Tile(it.id, null, null, it) }
 
     private fun load() {
         exec.execute {
@@ -96,7 +113,7 @@ class MediaListActivity : BaseActivity() {
                 }
                 items = l
                 selected = selected.filter { id -> l.any { it.id == id } }.toSet()
-                adapter.tiles = l.map { Tile(it.id, null, null, it) }
+                adapter.tiles = tilesOf(l)
                 adapter.selected = selected
                 renderToolbar()
             }
@@ -166,9 +183,14 @@ class MediaListActivity : BaseActivity() {
                 load()
             }
             R.id.action_slideshow -> openViewer(0, true)
-            R.id.action_view_mode -> thumbDialog {
+            R.id.action_view_mode -> viewModePopup(
+                listOf("grid" to R.string.view_grid, "list" to R.string.view_list),
+                Prefs.mediaView(!hasBucket), false,
+                { Prefs.setMediaView(!hasBucket, it) }
+            ) {
                 setupGrid()
-                adapter.notifyDataSetChanged()
+                adapter.tiles = tilesOf(items)
+                b.list.scrollToPosition(0)
             }
             R.id.action_select_all -> {
                 selected = items.map { it.id }.toSet()
