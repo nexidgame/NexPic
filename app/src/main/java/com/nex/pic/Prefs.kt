@@ -57,6 +57,11 @@ object Prefs {
         get() = sp.getString("album_sort", "name_asc") ?: "name_asc"
         set(v) = sp.edit().putString("album_sort", v).apply()
 
+    /** Urutan di Penjelajah: name | date | taken | size | location, diikuti _asc / _desc. */
+    var explorerSort: String
+        get() = sp.getString("explorer_sort", "name_asc") ?: "name_asc"
+        set(v) = sp.edit().putString("explorer_sort", v).apply()
+
     var mediaSort: String
         get() = sp.getString("media_sort", "date_desc") ?: "date_desc"
         set(v) = sp.edit().putString("media_sort", v).apply()

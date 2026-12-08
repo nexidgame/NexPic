@@ -16,6 +16,7 @@
     <string name="sort_taken">Tanggal pengambilan</string>
     <string name="sort_size">Ukuran</string>
     <string name="sort_count">Jumlah</string>
+    <string name="sort_location">Lokasi</string>
     <string name="view_mode">Mode penglihatan</string>
     <string name="view_default">Default</string>
     <string name="view_stack">Ditumpuk</string>

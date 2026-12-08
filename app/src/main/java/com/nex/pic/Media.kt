@@ -177,20 +177,35 @@ object MediaRepo {
             m.path.trimEnd('/').substringAfterLast('/').ifBlank { ctx.getString(R.string.storage_root) }
         }
 
+    /** Kunci urutan "kriteria_arah" -> (kriteria, menurun?). Arah bawaan naik (asc). */
+    fun parseSort(key: String): Pair<String, Boolean> {
+        val parts = key.split("_")
+        return parts.getOrElse(0) { "name" } to (parts.getOrElse(1) { "asc" } == "desc")
+    }
+
+    /** Kunci urutan untuk media: kriteria selain name/date/taken/size (mis. "location", "count") jadi nama. */
+    fun mediaSortKey(criterion: String, desc: Boolean): String =
+        (if (criterion in setOf("name", "date", "taken", "size")) criterion else "name") + "_" + (if (desc) "desc" else "asc")
+
+    /**
+     * Album dengan sampul mengikuti urutan aktif: sampul = media teratas menurut kriteria dan arah [sortKey];
+     * album sendiri diurutkan dengan nilai sampulnya (nama album untuk kriteria nama).
+     */
     fun albums(ctx: Context, items: List<MediaItem>, sortKey: String, query: String, showHidden: Boolean): List<Album> {
         val hidden = Prefs.hiddenIds
+        val (crit, desc) = parseSort(sortKey)
+        val mk = mediaSortKey(crit, desc)
         var list = items.groupBy { it.bucketId }
             .filter { showHidden || it.key !in hidden }
             .map { (id, v) ->
-                val cover = v.maxByOrNull { it.dateModified } ?: v.first()
-                Album(id, albumLabel(ctx, v.first()), v.size, cover, cover.dateModified, v.first().path, v.sortedByDescending { it.dateModified }.take(4))
+                val sorted = sortMedia(v, mk)
+                Album(id, albumLabel(ctx, v.first()), v.size, sorted.first(), v.maxOf { it.dateModified }, v.first().path, sorted.take(4))
             }
         if (query.isNotBlank()) list = list.filter { it.name.contains(query, ignoreCase = true) }
-        val parts = sortKey.split("_")
-        val desc = parts.getOrElse(1) { "asc" } == "desc"
-        val cmp: Comparator<Album> = when (parts.getOrElse(0) { "name" }) {
-            "date" -> Comparator { a, b -> a.latest.compareTo(b.latest) }
-            "count" -> Comparator { a, b -> a.count.compareTo(b.count) }
+        val cmp: Comparator<Album> = when (crit) {
+            "date" -> Comparator { a, b -> a.cover.dateModified.compareTo(b.cover.dateModified) }
+            "taken" -> Comparator { a, b -> a.cover.dateTaken.compareTo(b.cover.dateTaken) }
+            "size" -> Comparator { a, b -> a.cover.size.compareTo(b.cover.size) }
             else -> Comparator { a, b -> natural(a.name, b.name) }
         }
         val sorted = list.sortedWith(if (desc) cmp.reversed() else cmp)

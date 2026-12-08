@@ -46,6 +46,7 @@ class MainActivity : BaseActivity() {
     private data class Entry(val rel: String, val name: String, val bucketId: Long?, val hasChildren: Boolean, val isSelf: Boolean)
     private var cwd = ""
     private var explorerMap: Map<Long, Entry> = emptyMap()
+    private var explorerHasFiles = false
     private val explorer get() = mode == 0 && Prefs.albumExplorer
     private val dateFmt by lazy { SimpleDateFormat("d MMM yyyy h.mm a", Locale.getDefault()) }
 
@@ -276,12 +277,40 @@ class MainActivity : BaseActivity() {
         return if (p.isEmpty()) "emulated/0" else "/$p"
     }
 
-    /** Isi folder [cwd]: media langsung di folder itu (kotak pertama), subfolder bermedia, lalu subfolder tanpa media. */
+    private class Row(val tile: Tile, val entry: Entry, val cover: MediaItem?, val lastMod: Long, val rel: String, val name: String)
+
+    /** Kunci urutan Penjelajah yang berlaku: layar hanya berisi folder -> nama/tanggal/lokasi; ada file -> nama/tanggal/tanggal pengambilan/ukuran. */
+    private fun explorerSortKey(withFiles: Boolean): String {
+        val parts = Prefs.explorerSort.split("_")
+        val allowed = if (withFiles) setOf("name", "date", "taken", "size") else setOf("name", "date", "location")
+        return if (parts[0] in allowed) Prefs.explorerSort else "name_asc"
+    }
+
+    private fun explorerSortOptions(): List<Pair<String, Int>> =
+        if (explorerHasFiles) listOf("name" to R.string.sort_name, "date" to R.string.sort_date, "taken" to R.string.sort_taken, "size" to R.string.sort_size)
+        else listOf("name" to R.string.sort_name, "date" to R.string.sort_date, "location" to R.string.sort_location)
+
+    /**
+     * Isi folder [cwd]: media langsung di folder itu (kotak pertama), subfolder bermedia, lalu subfolder tanpa media.
+     * Sampul tiap kotak = media teratas menurut urutan aktif; folder tanpa media langsung mencari ke dalam subfolder
+     * (dipilih menurut urutan aktif) sampai ketemu media, lalu memakai aturan urutan yang sama di tingkat itu.
+     */
     private fun explorerTiles(): List<Tile> {
         selected = emptySet()
         albumList = emptyList()
-        val albums = MediaRepo.albums(this, all, "name_asc", "", Prefs.showHidden)
-        val byRel = albums.associateBy { it.path.trimEnd('/') }
+        val hidden = Prefs.hiddenIds
+        val visible = all.filter { Prefs.showHidden || it.bucketId !in hidden }
+        val byRel: Map<String, List<MediaItem>> = visible.groupBy { it.path.trimEnd('/') }
+        // induk -> nama anak, hanya dari jalur yang berisi media (cepat, tanpa membaca isi penyimpanan)
+        val mediaKids = HashMap<String, MutableSet<String>>()
+        byRel.keys.forEach { p ->
+            if (p.isEmpty()) return@forEach
+            var parent = ""
+            for (sg in p.split('/')) {
+                mediaKids.getOrPut(parent) { java.util.TreeSet<String>(String.CASE_INSENSITIVE_ORDER) }.add(sg)
+                parent = if (parent.isEmpty()) sg else "$parent/$sg"
+            }
+        }
         val root = android.os.Environment.getExternalStorageDirectory()
         fun subDirs(rel: String): List<String> {
             val names = java.util.TreeSet<String>(String.CASE_INSENSITIVE_ORDER)
@@ -291,38 +320,89 @@ class MainActivity : BaseActivity() {
                 }
             } catch (e: Exception) {
             }
-            val prefix = if (rel.isEmpty()) "" else "$rel/"
-            byRel.keys.forEach { p ->
-                if (p.length > prefix.length && p.startsWith(prefix)) names.add(p.substring(prefix.length).substringBefore('/'))
-            }
+            mediaKids[rel]?.let { names.addAll(it) }
             return names.toList()
         }
-        val map = LinkedHashMap<Long, Entry>()
-        val media = ArrayList<Tile>()
-        val folders = ArrayList<Tile>()
-        byRel[cwd]?.let { a ->
-            if (query.isBlank() || a.name.contains(query, ignoreCase = true)) {
-                media.add(Tile(a.id, a.name, a.count.toString(), a.cover, parentOf(a.path), dateFmt.format(Date(a.latest)), a.covers))
-                map[a.id] = Entry(cwd, a.name, a.id, false, true)
+        fun relOf(name: String) = if (cwd.isEmpty()) name else "$cwd/$name"
+
+        // ada file (media) langsung di layar ini -> pilihan urutan lengkap; hanya folder -> nama/tanggal/lokasi
+        val names = subDirs(cwd)
+        val selfItems = byRel[cwd]
+        explorerHasFiles = selfItems != null || names.any { byRel[relOf(it)] != null }
+        val (crit, desc) = MediaRepo.parseSort(explorerSortKey(explorerHasFiles))
+        val mk = MediaRepo.mediaSortKey(crit, desc)
+
+        val memo = HashMap<String, List<MediaItem>>()
+        fun coverOf(rel: String, depth: Int): List<MediaItem> {
+            memo[rel]?.let { return it }
+            val direct = byRel[rel]
+            val res: List<MediaItem> = when {
+                direct != null -> MediaRepo.sortMedia(direct, mk).take(4)
+                depth > 12 -> emptyList()
+                else -> {
+                    val cands = (mediaKids[rel] ?: emptySet<String>()).map { n ->
+                        val r = if (rel.isEmpty()) n else "$rel/$n"
+                        Triple(n, r, coverOf(r, depth + 1))
+                    }.filter { it.third.isNotEmpty() }
+                    val c: Comparator<Triple<String, String, List<MediaItem>>> = when (crit) {
+                        "date" -> compareBy<Triple<String, String, List<MediaItem>>> { it.third[0].dateModified }
+                        "taken" -> compareBy<Triple<String, String, List<MediaItem>>> { it.third[0].dateTaken }
+                        "size" -> compareBy<Triple<String, String, List<MediaItem>>> { it.third[0].size }
+                        "location" -> Comparator { x, y -> MediaRepo.natural(x.second, y.second) }
+                        else -> Comparator { x, y -> MediaRepo.natural(x.first, y.first) }
+                    }
+                    cands.minWithOrNull(if (desc) c.reversed() else c)?.third ?: emptyList()
+                }
+            }
+            memo[rel] = res
+            return res
+        }
+
+        var self: Row? = null
+        val media = ArrayList<Row>()
+        val folders = ArrayList<Row>()
+        if (selfItems != null) {
+            val f = selfItems.first()
+            val name = MediaRepo.albumLabel(this, f)
+            if (query.isBlank() || name.contains(query, ignoreCase = true)) {
+                val cv = coverOf(cwd, 0)
+                self = Row(
+                    Tile(f.bucketId, name, selfItems.size.toString(), cv[0], parentOf(f.path), dateFmt.format(Date(selfItems.maxOf { it.dateModified })), cv),
+                    Entry(cwd, name, f.bucketId, false, true), cv[0], 0L, cwd, name
+                )
             }
         }
-        for (name in subDirs(cwd).sortedWith { x, y -> MediaRepo.natural(x, y) }) {
+        for (name in names) {
             if (query.isNotBlank() && !name.contains(query, ignoreCase = true)) continue
-            val rel = if (cwd.isEmpty()) name else "$cwd/$name"
-            val a = byRel[rel]
+            val rel = relOf(name)
+            val direct = byRel[rel]
+            val cv = coverOf(rel, 0)
             val kids = subDirs(rel).isNotEmpty()
-            if (a != null) {
-                media.add(Tile(a.id, name, a.count.toString(), a.cover, parentOf("$rel/"), dateFmt.format(Date(a.latest)), a.covers))
-                map[a.id] = Entry(rel, name, a.id, kids, false)
+            if (direct != null) {
+                media.add(Row(
+                    Tile(direct.first().bucketId, name, direct.size.toString(), cv[0], parentOf("$rel/"), dateFmt.format(Date(direct.maxOf { it.dateModified })), cv),
+                    Entry(rel, name, direct.first().bucketId, kids, false), cv[0], 0L, rel, name
+                ))
             } else {
                 val key = ("dir:$rel").hashCode().toLong()
                 val lm = try { File(root, rel).lastModified() } catch (e: Exception) { 0L }
-                folders.add(Tile(key, name, null, null, parentOf("$rel/"), if (lm > 0) dateFmt.format(Date(lm)) else null))
-                map[key] = Entry(rel, name, null, kids, false)
+                folders.add(Row(
+                    Tile(key, name, null, cv.firstOrNull(), parentOf("$rel/"), if (lm > 0) dateFmt.format(Date(lm)) else null, cv),
+                    Entry(rel, name, null, kids, false), cv.firstOrNull(), lm, rel, name
+                ))
             }
         }
-        explorerMap = map
-        return media + folders
+        val cmp: Comparator<Row> = when (crit) {
+            "date" -> Comparator { x, y -> (x.cover?.dateModified ?: x.lastMod).compareTo(y.cover?.dateModified ?: y.lastMod) }
+            "taken" -> Comparator { x, y -> (x.cover?.dateTaken ?: 0L).compareTo(y.cover?.dateTaken ?: 0L) }
+            "size" -> Comparator { x, y -> (x.cover?.size ?: 0L).compareTo(y.cover?.size ?: 0L) }
+            "location" -> Comparator { x, y -> MediaRepo.natural(x.rel, y.rel) }
+            else -> Comparator { x, y -> MediaRepo.natural(x.name, y.name) }
+        }
+        val c = if (desc) cmp.reversed() else cmp
+        val rows = listOfNotNull(self) + media.sortedWith(c) + folders.sortedWith(c)
+        explorerMap = rows.associate { it.tile.key to it.entry }
+        return rows.map { it.tile }
     }
 
     private fun renderToolbar() {
@@ -340,7 +420,7 @@ class MainActivity : BaseActivity() {
             else b.toolbar.setTitle(R.string.moments)
             b.toolbar.inflateMenu(R.menu.menu_main)
             b.toolbar.menu.findItem(R.id.action_show_hidden)?.isChecked = Prefs.showHidden
-            b.toolbar.menu.findItem(R.id.action_sort)?.isVisible = mode == 0 && !Prefs.albumExplorer
+            b.toolbar.menu.findItem(R.id.action_sort)?.isVisible = mode == 0
         }
         tintBar(b.toolbar)
     }
@@ -406,9 +486,19 @@ class MainActivity : BaseActivity() {
                 query = it
                 render()
             }
-            R.id.action_sort -> sortMenu(
+            R.id.action_sort -> if (mode == 0 && Prefs.albumExplorer) sortMenu(
                 b.toolbar.findViewById<View>(R.id.action_sort) ?: b.toolbar,
-                listOf("name" to R.string.sort_name, "date" to R.string.sort_date, "count" to R.string.sort_count),
+                explorerSortOptions(),
+                explorerSortKey(explorerHasFiles)
+            ) {
+                Prefs.explorerSort = it
+                render()
+            } else sortMenu(
+                b.toolbar.findViewById<View>(R.id.action_sort) ?: b.toolbar,
+                listOf(
+                    "name" to R.string.sort_name, "date" to R.string.sort_date, "taken" to R.string.sort_taken,
+                    "size" to R.string.sort_size
+                ),
                 Prefs.albumSort
             ) {
                 Prefs.albumSort = it
