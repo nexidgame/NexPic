@@ -36,7 +36,11 @@ data class MediaItem(
 /** BUCKET_ID adalah hash 32-bit bertanda: bisa NEGATIF. Jangan pakai angka negatif sebagai "tidak ada filter". */
 const val NO_BUCKET = Long.MIN_VALUE
 
-data class Album(val id: Long, val name: String, val count: Int, val cover: MediaItem, val latest: Long, val path: String)
+data class Album(
+    val id: Long, val name: String, val count: Int, val cover: MediaItem, val latest: Long, val path: String,
+    /** Sampai 4 media terbaru: untuk tampilan Ditumpuk dan Grid (kolase). */
+    val covers: List<MediaItem> = emptyList()
+)
 data class Moment(val from: Long, val to: Long, val label: String, val count: Int, val cover: MediaItem)
 
 object MediaRepo {
@@ -179,7 +183,7 @@ object MediaRepo {
             .filter { showHidden || it.key !in hidden }
             .map { (id, v) ->
                 val cover = v.maxByOrNull { it.dateModified } ?: v.first()
-                Album(id, albumLabel(ctx, v.first()), v.size, cover, cover.dateModified, v.first().path)
+                Album(id, albumLabel(ctx, v.first()), v.size, cover, cover.dateModified, v.first().path, v.sortedByDescending { it.dateModified }.take(4))
             }
         if (query.isNotBlank()) list = list.filter { it.name.contains(query, ignoreCase = true) }
         val parts = sortKey.split("_")

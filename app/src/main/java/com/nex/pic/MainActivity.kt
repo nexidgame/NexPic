@@ -17,7 +17,6 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.GravityCompat
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.nex.pic.databinding.ActivityMainBinding
@@ -180,13 +179,9 @@ class MainActivity : BaseActivity() {
             val lm = b.list.layoutManager
             when (style) {
                 3 -> if (lm == null || lm.javaClass != LinearLayoutManager::class.java) b.list.layoutManager = LinearLayoutManager(this)
-                1 -> {
-                    val spans = max(2, wdp / 170)
-                    if (lm !is StaggeredGridLayoutManager || lm.spanCount != spans)
-                        b.list.layoutManager = StaggeredGridLayoutManager(spans, StaggeredGridLayoutManager.VERTICAL)
-                }
                 else -> {
-                    val spans = max(3, (wdp / (Prefs.targetDp * 0.9f)).toInt())
+                    // Ditumpuk dan Grid (kolase): 2 kolom, lebih banyak di layar lebar
+                    val spans = max(2, wdp / 190)
                     if (lm !is GridLayoutManager || lm.orientation != RecyclerView.VERTICAL) b.list.layoutManager = GridLayoutManager(this, spans)
                     else lm.spanCount = spans
                 }
@@ -257,7 +252,7 @@ class MainActivity : BaseActivity() {
             tiles = explorerTiles()
         } else if (mode == 0) {
             albumList = MediaRepo.albums(this, all, Prefs.albumSort, query, Prefs.showHidden)
-            tiles = albumList.map { Tile(it.id, it.name, it.count.toString(), it.cover, parentOf(it.path), dateFmt.format(Date(it.latest))) }
+            tiles = albumList.map { Tile(it.id, it.name, it.count.toString(), it.cover, parentOf(it.path), dateFmt.format(Date(it.latest)), it.covers) }
             selected = selected.filter { id -> albumList.any { it.id == id } }.toSet()
         } else {
             val hidden = Prefs.hiddenIds
@@ -307,7 +302,7 @@ class MainActivity : BaseActivity() {
         val folders = ArrayList<Tile>()
         byRel[cwd]?.let { a ->
             if (query.isBlank() || a.name.contains(query, ignoreCase = true)) {
-                media.add(Tile(a.id, a.name, a.count.toString(), a.cover, parentOf(a.path), dateFmt.format(Date(a.latest))))
+                media.add(Tile(a.id, a.name, a.count.toString(), a.cover, parentOf(a.path), dateFmt.format(Date(a.latest)), a.covers))
                 map[a.id] = Entry(cwd, a.name, a.id, false, true)
             }
         }
@@ -317,7 +312,7 @@ class MainActivity : BaseActivity() {
             val a = byRel[rel]
             val kids = subDirs(rel).isNotEmpty()
             if (a != null) {
-                media.add(Tile(a.id, name, a.count.toString(), a.cover, parentOf("$rel/"), dateFmt.format(Date(a.latest))))
+                media.add(Tile(a.id, name, a.count.toString(), a.cover, parentOf("$rel/"), dateFmt.format(Date(a.latest)), a.covers))
                 map[a.id] = Entry(rel, name, a.id, kids, false)
             } else {
                 val key = ("dir:$rel").hashCode().toLong()

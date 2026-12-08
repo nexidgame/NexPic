@@ -1,5 +1,8 @@
 package com.nex.pic
 
+import android.text.SpannableStringBuilder
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -7,7 +10,9 @@ import android.widget.ImageView
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.signature.ObjectKey
+import com.nex.pic.databinding.ItemGridBinding
 import com.nex.pic.databinding.ItemRowBinding
+import com.nex.pic.databinding.ItemStackBinding
 import com.nex.pic.databinding.ItemTileBinding
 
 /** [item] null = folder tanpa media (Penjelajah): ditampilkan sebagai ikon folder. */
@@ -17,7 +22,9 @@ data class Tile(
     val sub: String?,
     val item: MediaItem?,
     val line2: String? = null,
-    val line3: String? = null
+    val line3: String? = null,
+    /** Sampai 4 media untuk tampilan Ditumpuk / Grid (kolase); kosong = hanya [item]. */
+    val covers: List<MediaItem> = emptyList()
 )
 
 class TileAdapter(
@@ -27,6 +34,8 @@ class TileAdapter(
 
     class VH(val b: ItemTileBinding) : RecyclerView.ViewHolder(b.root)
     class RowVH(val b: ItemRowBinding) : RecyclerView.ViewHolder(b.root)
+    class StackVH(val b: ItemStackBinding) : RecyclerView.ViewHolder(b.root)
+    class GridVH(val b: ItemGridBinding) : RecyclerView.ViewHolder(b.root)
 
     var tiles: List<Tile> = emptyList()
         set(v) {
@@ -56,13 +65,31 @@ class TileAdapter(
             notifyDataSetChanged()
         }
 
-    override fun getItemViewType(position: Int) = if (style == 3) 1 else 0
+    // tipe tampilan mengikuti [style]: 0 tile, 1 tumpukan, 2 kolase, 3 baris
+    override fun getItemViewType(position: Int) = style
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inf = LayoutInflater.from(parent.context)
-        return if (viewType == 1) RowVH(ItemRowBinding.inflate(inf, parent, false))
-        else VH(ItemTileBinding.inflate(inf, parent, false))
+        return when (viewType) {
+            1 -> StackVH(ItemStackBinding.inflate(inf, parent, false))
+            2 -> GridVH(ItemGridBinding.inflate(inf, parent, false))
+            3 -> RowVH(ItemRowBinding.inflate(inf, parent, false))
+            else -> VH(ItemTileBinding.inflate(inf, parent, false))
+        }
     }
+
+    private fun label(tv: android.widget.TextView, t: Tile) {
+        val ss = SpannableStringBuilder(t.title ?: "")
+        if (t.sub != null) {
+            val st = ss.length
+            ss.append("  ").append(t.sub)
+            ss.setSpan(RelativeSizeSpan(0.85f), st, ss.length, 0)
+            ss.setSpan(ForegroundColorSpan((tv.currentTextColor and 0x00FFFFFF) or 0xAA000000.toInt()), st, ss.length, 0)
+        }
+        tv.text = ss
+    }
+
+    private fun covers(t: Tile): List<MediaItem> = t.covers.ifEmpty { listOfNotNull(t.item) }
 
     override fun getItemCount() = tiles.size
 
@@ -85,6 +112,32 @@ class TileAdapter(
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         val t = tiles[position]
         val sel = t.key in selected
+        if (holder is StackVH) {
+            val b = holder.b
+            b.stack.bind(covers(t), t.item == null)
+            label(b.title, t)
+            b.root.setBackgroundColor(if (sel) 0x552F6FED else 0)
+            b.root.setOnClickListener { onClick(holder.bindingAdapterPosition, t) }
+            b.root.setOnLongClickListener {
+                onLong?.invoke(holder.bindingAdapterPosition, t)
+                onLong != null
+            }
+            return
+        }
+        if (holder is GridVH) {
+            val b = holder.b
+            b.mosaic.bind(covers(t), t.item == null)
+            label(b.title, t)
+            val bar = com.google.android.material.color.MaterialColors.getColor(b.title, com.google.android.material.R.attr.colorSurfaceContainerHigh)
+            b.title.setBackgroundColor(androidx.core.graphics.ColorUtils.setAlphaComponent(bar, 170))
+            b.root.setBackgroundColor(if (sel) 0x552F6FED else 0)
+            b.root.setOnClickListener { onClick(holder.bindingAdapterPosition, t) }
+            b.root.setOnLongClickListener {
+                onLong?.invoke(holder.bindingAdapterPosition, t)
+                onLong != null
+            }
+            return
+        }
         if (holder is RowVH) {
             val b = holder.b
             // baris hanya berisi nama (momen): thumbnail dan tinggi baris dibuat lebih ringkas
@@ -126,10 +179,7 @@ class TileAdapter(
             b.root.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
         val m = t.item
-        // Ditumpuk: tinggi mengikuti rasio asli sampul; lainnya persegi
-        b.img.ratio = if (style == 1 && m != null && m.width > 0 && m.height > 0)
-            (m.height.toFloat() / m.width).coerceIn(0.7f, 1.6f) else 1f
-        load(b.img, t, style == 1 || Prefs.squareThumbs)
+        load(b.img, t, Prefs.squareThumbs)
         b.labels.visibility = if (t.title == null) View.GONE else View.VISIBLE
         b.title.text = t.title
         b.sub.text = t.sub
@@ -148,6 +198,8 @@ class TileAdapter(
         when (h) {
             is VH -> Glide.with(h.b.img).clear(h.b.img)
             is RowVH -> Glide.with(h.b.img).clear(h.b.img)
+            is StackVH -> h.b.stack.clear()
+            is GridVH -> h.b.mosaic.clear()
         }
     }
 }
