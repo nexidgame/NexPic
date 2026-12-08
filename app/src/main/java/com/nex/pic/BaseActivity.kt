@@ -3,6 +3,14 @@ package com.nex.pic
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.util.TypedValue
+import android.view.Gravity
+import android.widget.CompoundButton
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.google.android.material.checkbox.MaterialCheckBox
+import com.google.android.material.radiobutton.MaterialRadioButton
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -209,5 +217,74 @@ abstract class BaseActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    /**
+     * Popup "Mode penglihatan" daftar album: Default / Ditumpuk / Grid / Daftar + kotak centang Penjelajah.
+     * Tanpa centang Penjelajah, mode hanya mengubah tampilan daftar album.
+     */
+    protected fun albumViewDialog(onChanged: () -> Unit) {
+        val d = resources.displayMetrics.density
+        fun dp(v: Int) = (v * d).toInt()
+        val dlg = android.app.Dialog(this)
+        dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(8), 0, dp(8))
+        }
+        val tv = TypedValue()
+        theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)
+        val fg = MaterialColors.getColor(box, com.google.android.material.R.attr.colorOnSurface)
+        fun row(label: Int, ctl: CompoundButton, click: () -> Unit) {
+            ctl.isClickable = false
+            ctl.isFocusable = false
+            val r = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = dp(48)
+                setPadding(dp(20), 0, dp(12), 0)
+                setBackgroundResource(tv.resourceId)
+                setOnClickListener { click() }
+            }
+            r.addView(TextView(this).apply {
+                setText(label)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                setTextColor(fg)
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            r.addView(ctl)
+            box.addView(r, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        listOf(
+            "default" to R.string.view_default,
+            "stack" to R.string.view_stack,
+            "grid" to R.string.view_grid,
+            "list" to R.string.view_list
+        ).forEach { (k, res) ->
+            row(res, MaterialRadioButton(this).apply { isChecked = Prefs.albumView == k }) {
+                Prefs.albumView = k
+                dlg.dismiss()
+                onChanged()
+            }
+        }
+        row(R.string.view_explorer, MaterialCheckBox(this).apply { isChecked = Prefs.albumExplorer }) {
+            Prefs.albumExplorer = !Prefs.albumExplorer
+            dlg.dismiss()
+            onChanged()
+        }
+        dlg.setContentView(box)
+        dlg.window?.let { w ->
+            w.setBackgroundDrawable(GradientDrawable().apply {
+                setColor(MaterialColors.getColor(box, com.google.android.material.R.attr.colorSurfaceContainerHigh))
+                cornerRadius = dp(12).toFloat()
+            })
+            w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            w.setGravity(Gravity.TOP or Gravity.END)
+            val lp = w.attributes
+            lp.x = dp(12)
+            lp.y = dp(36)
+            w.attributes = lp
+        }
+        dlg.show()
+        dlg.window?.setLayout(dp(210), ViewGroup.LayoutParams.WRAP_CONTENT)
     }
 }

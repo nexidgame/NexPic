@@ -16,9 +16,15 @@ import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.GravityCompat
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.nex.pic.databinding.ActivityMainBinding
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.Executors
 import kotlin.math.max
 
@@ -37,6 +43,13 @@ class MainActivity : BaseActivity() {
     private var albumList: List<Album> = emptyList()
     private var horizontal = false
 
+    // ---- Penjelajah: penjelajah folder penyimpanan (relatif terhadap penyimpanan internal, "" = akar) ----
+    private data class Entry(val rel: String, val name: String, val bucketId: Long?, val hasChildren: Boolean, val isSelf: Boolean)
+    private var cwd = ""
+    private var explorerMap: Map<Long, Entry> = emptyMap()
+    private val explorer get() = mode == 0 && Prefs.albumExplorer
+    private val dateFmt by lazy { SimpleDateFormat("d MMM yyyy h.mm a", Locale.getDefault()) }
+
     private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
     private val authLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == RESULT_OK) {
@@ -53,7 +66,7 @@ class MainActivity : BaseActivity() {
         setContentView(b.root)
         setupBars(b.appBar, b.list)
 
-        adapter = TileAdapter({ _, t -> if (mode == 0 && selected.isNotEmpty()) toggle(t.key) else open(t) }, { _, t -> if (mode == 0) toggle(t.key) })
+        adapter = TileAdapter({ _, t -> if (mode == 0 && !Prefs.albumExplorer && selected.isNotEmpty()) toggle(t.key) else open(t) }, { _, t -> if (mode == 0 && !Prefs.albumExplorer) toggle(t.key) })
         b.list.adapter = adapter
         setupGrid()
         b.list.viewTreeObserver.addOnGlobalLayoutListener { fitCells() }
@@ -89,6 +102,11 @@ class MainActivity : BaseActivity() {
                 when {
                     selected.isNotEmpty() -> clearSel()
                     b.drawer.isDrawerOpen(GravityCompat.START) -> b.drawer.closeDrawers()
+                    explorer && cwd.isNotEmpty() -> {
+                        cwd = cwd.substringBeforeLast('/', "")
+                        render()
+                        b.list.scrollToPosition(0)
+                    }
                     mode == 1 -> {
                         b.nav.setCheckedItem(R.id.nav_albums)
                         switchMode(0)
@@ -150,6 +168,29 @@ class MainActivity : BaseActivity() {
 
     /** Grid vertikal (bawaan) atau, bila "Navigasi horizontal" aktif, baris tetap yang bergulir menyamping. */
     private fun setupGrid() {
+        val style = if (mode == 0) when (Prefs.albumView) { "stack" -> 1; "grid" -> 2; "list" -> 3; else -> 0 } else 0
+        adapter.style = style
+        if (style != 0) {
+            // mode Ditumpuk / Grid / Daftar: selalu menggulir ke bawah
+            horizontal = false
+            adapter.cell = 0
+            val wdp = resources.configuration.screenWidthDp
+            val lm = b.list.layoutManager
+            when (style) {
+                3 -> if (lm == null || lm.javaClass != LinearLayoutManager::class.java) b.list.layoutManager = LinearLayoutManager(this)
+                1 -> {
+                    val spans = max(2, wdp / 170)
+                    if (lm !is StaggeredGridLayoutManager || lm.spanCount != spans)
+                        b.list.layoutManager = StaggeredGridLayoutManager(spans, StaggeredGridLayoutManager.VERTICAL)
+                }
+                else -> {
+                    val spans = max(3, (wdp / (Prefs.targetDp * 0.9f)).toInt())
+                    if (lm !is GridLayoutManager || lm.orientation != RecyclerView.VERTICAL) b.list.layoutManager = GridLayoutManager(this, spans)
+                    else lm.spanCount = spans
+                }
+            }
+            return
+        }
         val cur = b.list.layoutManager as? GridLayoutManager
         if (Prefs.albumHorizontal) {
             val land = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -210,9 +251,11 @@ class MainActivity : BaseActivity() {
 
     private fun render() {
         val tiles: List<Tile>
-        if (mode == 0) {
+        if (mode == 0 && Prefs.albumExplorer) {
+            tiles = explorerTiles()
+        } else if (mode == 0) {
             albumList = MediaRepo.albums(this, all, Prefs.albumSort, query, Prefs.showHidden)
-            tiles = albumList.map { Tile(it.id, it.name, it.count.toString(), it.cover) }
+            tiles = albumList.map { Tile(it.id, it.name, it.count.toString(), it.cover, parentOf(it.path), dateFmt.format(Date(it.latest))) }
             selected = selected.filter { id -> albumList.any { it.id == id } }.toSet()
         } else {
             val hidden = Prefs.hiddenIds
@@ -229,6 +272,61 @@ class MainActivity : BaseActivity() {
         renderToolbar()
     }
 
+    /** Folder induk dari jalur relatif album: "/DCIM", atau "emulated/0" untuk yang langsung di penyimpanan internal. */
+    private fun parentOf(path: String): String {
+        val p = path.trimEnd('/').substringBeforeLast('/', "")
+        return if (p.isEmpty()) "emulated/0" else "/$p"
+    }
+
+    /** Isi folder [cwd]: media langsung di folder itu (kotak pertama), subfolder bermedia, lalu subfolder tanpa media. */
+    private fun explorerTiles(): List<Tile> {
+        selected = emptySet()
+        albumList = emptyList()
+        val albums = MediaRepo.albums(this, all, "name_asc", "", Prefs.showHidden)
+        val byRel = albums.associateBy { it.path.trimEnd('/') }
+        val root = android.os.Environment.getExternalStorageDirectory()
+        fun subDirs(rel: String): List<String> {
+            val names = java.util.TreeSet<String>(String.CASE_INSENSITIVE_ORDER)
+            try {
+                (if (rel.isEmpty()) root else File(root, rel)).listFiles()?.forEach { f ->
+                    if (f.isDirectory && (Prefs.showHidden || !f.name.startsWith("."))) names.add(f.name)
+                }
+            } catch (e: Exception) {
+            }
+            val prefix = if (rel.isEmpty()) "" else "$rel/"
+            byRel.keys.forEach { p ->
+                if (p.length > prefix.length && p.startsWith(prefix)) names.add(p.substring(prefix.length).substringBefore('/'))
+            }
+            return names.toList()
+        }
+        val map = LinkedHashMap<Long, Entry>()
+        val media = ArrayList<Tile>()
+        val folders = ArrayList<Tile>()
+        byRel[cwd]?.let { a ->
+            if (query.isBlank() || a.name.contains(query, ignoreCase = true)) {
+                media.add(Tile(a.id, a.name, a.count.toString(), a.cover, parentOf(a.path), dateFmt.format(Date(a.latest))))
+                map[a.id] = Entry(cwd, a.name, a.id, false, true)
+            }
+        }
+        for (name in subDirs(cwd).sortedWith { x, y -> MediaRepo.natural(x, y) }) {
+            if (query.isNotBlank() && !name.contains(query, ignoreCase = true)) continue
+            val rel = if (cwd.isEmpty()) name else "$cwd/$name"
+            val a = byRel[rel]
+            val kids = subDirs(rel).isNotEmpty()
+            if (a != null) {
+                media.add(Tile(a.id, name, a.count.toString(), a.cover, parentOf("$rel/"), dateFmt.format(Date(a.latest))))
+                map[a.id] = Entry(rel, name, a.id, kids, false)
+            } else {
+                val key = ("dir:$rel").hashCode().toLong()
+                val lm = try { File(root, rel).lastModified() } catch (e: Exception) { 0L }
+                folders.add(Tile(key, name, null, null, parentOf("$rel/"), if (lm > 0) dateFmt.format(Date(lm)) else null))
+                map[key] = Entry(rel, name, null, kids, false)
+            }
+        }
+        explorerMap = map
+        return media + folders
+    }
+
     private fun renderToolbar() {
         b.toolbar.menu.clear()
         if (mode == 0 && selected.isNotEmpty()) {
@@ -240,10 +338,11 @@ class MainActivity : BaseActivity() {
             b.toolbar.menu.findItem(R.id.action_pin)?.setTitle(if (allPinned) R.string.unpin_top else R.string.pin_top)
         } else {
             b.toolbar.setNavigationIcon(R.drawable.ic_menu)
-            b.toolbar.setTitle(if (mode == 0) R.string.albums else R.string.moments)
+            if (mode == 0) b.toolbar.title = if (explorer && cwd.isNotEmpty()) cwd.substringAfterLast('/') else getString(R.string.albums)
+            else b.toolbar.setTitle(R.string.moments)
             b.toolbar.inflateMenu(R.menu.menu_main)
             b.toolbar.menu.findItem(R.id.action_show_hidden)?.isChecked = Prefs.showHidden
-            b.toolbar.menu.findItem(R.id.action_sort)?.isVisible = mode == 0
+            b.toolbar.menu.findItem(R.id.action_sort)?.isVisible = mode == 0 && !Prefs.albumExplorer
         }
         tintBar(b.toolbar)
     }
@@ -270,6 +369,22 @@ class MainActivity : BaseActivity() {
     }
 
     private fun open(t: Tile) {
+        if (mode == 0 && Prefs.albumExplorer) {
+            val e = explorerMap[t.key] ?: return
+            when {
+                !e.isSelf && e.hasChildren -> {
+                    cwd = e.rel
+                    render()
+                    b.list.scrollToPosition(0)
+                }
+                e.bucketId != null -> {
+                    Prefs.lastBucket = "${e.bucketId}|${e.name}"
+                    MediaListActivity.start(this, bucket = e.bucketId, title = e.name)
+                }
+                else -> toast(R.string.empty)
+            }
+            return
+        }
         if (mode == 0) {
             Prefs.lastBucket = "${t.key}|${t.title ?: ""}"
             MediaListActivity.start(this, bucket = t.key, title = t.title ?: "")
@@ -301,7 +416,13 @@ class MainActivity : BaseActivity() {
                 Prefs.albumSort = it
                 render()
             }
-            R.id.action_view_mode -> thumbDialog {
+            R.id.action_view_mode -> if (mode == 0) albumViewDialog {
+                cwd = ""
+                clearSel()
+                setupGrid()
+                render()
+                b.list.scrollToPosition(0)
+            } else thumbDialog {
                 setupGrid()
                 b.list.adapter?.notifyDataSetChanged()
             }

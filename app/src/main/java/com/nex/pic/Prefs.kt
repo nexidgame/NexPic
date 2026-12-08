@@ -32,6 +32,16 @@ object Prefs {
         get() = sp.getString("thumb_size", "medium") ?: "medium"
         set(v) = sp.edit().putString("thumb_size", v).apply()
 
+    /** Mode tampilan daftar album: default | stack | grid | list. */
+    var albumView: String
+        get() = sp.getString("album_view", "default") ?: "default"
+        set(v) = sp.edit().putString("album_view", v).apply()
+
+    /** Penjelajah: daftar album tampil sebagai penjelajah folder penyimpanan. */
+    var albumExplorer: Boolean
+        get() = sp.getBoolean("album_explorer", false)
+        set(v) = sp.edit().putBoolean("album_explorer", v).apply()
+
     var albumSort: String
         get() = sp.getString("album_sort", "name_asc") ?: "name_asc"
         set(v) = sp.edit().putString("album_sort", v).apply()

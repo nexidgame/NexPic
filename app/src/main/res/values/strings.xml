@@ -17,6 +17,11 @@
     <string name="sort_size">Ukuran</string>
     <string name="sort_count">Jumlah</string>
     <string name="view_mode">Mode penglihatan</string>
+    <string name="view_default">Default</string>
+    <string name="view_stack">Ditumpuk</string>
+    <string name="view_grid">Grid</string>
+    <string name="view_list">Daftar</string>
+    <string name="view_explorer">Penjelajah</string>
     <string name="refresh">Segarkan</string>
     <string name="select_all">Pilih semua</string>
     <string name="slideshow">Slideshow</string>
