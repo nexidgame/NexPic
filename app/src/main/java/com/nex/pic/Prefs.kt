@@ -37,6 +37,11 @@ object Prefs {
         get() = sp.getString("album_view", "default") ?: "default"
         set(v) = sp.edit().putString("album_view", v).apply()
 
+    /** Mode tampilan daftar momen: grid | list. */
+    var momentView: String
+        get() = sp.getString("moment_view", "grid") ?: "grid"
+        set(v) = sp.edit().putString("moment_view", v).apply()
+
     /** Penjelajah: daftar album tampil sebagai penjelajah folder penyimpanan. */
     var albumExplorer: Boolean
         get() = sp.getBoolean("album_explorer", false)

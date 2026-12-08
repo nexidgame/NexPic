@@ -168,7 +168,9 @@ class MainActivity : BaseActivity() {
 
     /** Grid vertikal (bawaan) atau, bila "Navigasi horizontal" aktif, baris tetap yang bergulir menyamping. */
     private fun setupGrid() {
-        val style = if (mode == 0) when (Prefs.albumView) { "stack" -> 1; "grid" -> 2; "list" -> 3; else -> 0 } else 0
+        // album: default/ditumpuk/grid/daftar; momen: grid (tampilan lama) atau daftar
+        val style = if (mode == 0) when (Prefs.albumView) { "stack" -> 1; "grid" -> 2; "list" -> 3; else -> 0 }
+        else if (Prefs.momentView == "list") 3 else 0
         adapter.style = style
         if (style != 0) {
             // mode Ditumpuk / Grid / Daftar: selalu menggulir ke bawah
@@ -261,7 +263,8 @@ class MainActivity : BaseActivity() {
             val hidden = Prefs.hiddenIds
             val ms = MediaRepo.moments(if (Prefs.showHidden) all else all.filter { it.bucketId !in hidden })
             momentMap = ms.associateBy { it.from }
-            tiles = ms.map { Tile(it.from, it.label, it.count.toString(), it.cover) }
+            val asList = Prefs.momentView == "list"
+            tiles = ms.map { Tile(it.from, it.label, if (asList) null else it.count.toString(), it.cover) }
         }
         if (tiles.isEmpty()) showEmpty(R.string.empty, false)
         else {
@@ -416,15 +419,16 @@ class MainActivity : BaseActivity() {
                 Prefs.albumSort = it
                 render()
             }
-            R.id.action_view_mode -> if (mode == 0) albumViewDialog {
+            R.id.action_view_mode -> if (mode == 0) viewModeDialog(false) {
                 cwd = ""
                 clearSel()
                 setupGrid()
                 render()
                 b.list.scrollToPosition(0)
-            } else thumbDialog {
+            } else viewModeDialog(true) {
                 setupGrid()
-                b.list.adapter?.notifyDataSetChanged()
+                render()
+                b.list.scrollToPosition(0)
             }
             R.id.action_show_hidden -> {
                 Prefs.sp.edit().putBoolean("show_hidden", !Prefs.showHidden).apply()

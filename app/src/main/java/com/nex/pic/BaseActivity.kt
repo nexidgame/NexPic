@@ -220,10 +220,10 @@ abstract class BaseActivity : AppCompatActivity() {
     }
 
     /**
-     * Popup "Mode penglihatan" daftar album: Default / Ditumpuk / Grid / Daftar + kotak centang Penjelajah.
-     * Tanpa centang Penjelajah, mode hanya mengubah tampilan daftar album.
+     * Popup "Mode penglihatan". Album: Default / Ditumpuk / Grid / Daftar + kotak centang Penjelajah.
+     * Momen: hanya Grid / Daftar. Mode hanya mengubah daftar album/momen, bukan isi di dalamnya.
      */
-    protected fun albumViewDialog(onChanged: () -> Unit) {
+    protected fun viewModeDialog(moments: Boolean, onChanged: () -> Unit) {
         val d = resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
         val dlg = android.app.Dialog(this)
@@ -254,19 +254,22 @@ abstract class BaseActivity : AppCompatActivity() {
             r.addView(ctl)
             box.addView(r, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
-        listOf(
+        val modes = if (moments) listOf("grid" to R.string.view_grid, "list" to R.string.view_list)
+        else listOf(
             "default" to R.string.view_default,
             "stack" to R.string.view_stack,
             "grid" to R.string.view_grid,
             "list" to R.string.view_list
-        ).forEach { (k, res) ->
-            row(res, MaterialRadioButton(this).apply { isChecked = Prefs.albumView == k }) {
-                Prefs.albumView = k
+        )
+        val current = if (moments) Prefs.momentView else Prefs.albumView
+        modes.forEach { (k, res) ->
+            row(res, MaterialRadioButton(this).apply { isChecked = current == k }) {
+                if (moments) Prefs.momentView = k else Prefs.albumView = k
                 dlg.dismiss()
                 onChanged()
             }
         }
-        row(R.string.view_explorer, MaterialCheckBox(this).apply { isChecked = Prefs.albumExplorer }) {
+        if (!moments) row(R.string.view_explorer, MaterialCheckBox(this).apply { isChecked = Prefs.albumExplorer }) {
             Prefs.albumExplorer = !Prefs.albumExplorer
             dlg.dismiss()
             onChanged()

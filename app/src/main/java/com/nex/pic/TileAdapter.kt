@@ -87,6 +87,18 @@ class TileAdapter(
         val sel = t.key in selected
         if (holder is RowVH) {
             val b = holder.b
+            // baris hanya berisi nama (momen): thumbnail dan tinggi baris dibuat lebih ringkas
+            val compact = t.line2 == null && t.line3 == null
+            val d = b.root.resources.displayMetrics.density
+            val sz = ((if (compact) 48 else 64) * d).toInt()
+            b.thumbBox.layoutParams.let {
+                if (it.width != sz) {
+                    it.width = sz
+                    it.height = sz
+                    b.thumbBox.layoutParams = it
+                }
+            }
+            b.root.minimumHeight = ((if (compact) 56 else 72) * d).toInt()
             load(b.img, t, true)
             b.title.text = t.title
             b.sub.text = t.sub
