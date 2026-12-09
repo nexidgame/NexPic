@@ -188,24 +188,23 @@ object MediaRepo {
         (if (criterion in setOf("name", "date", "taken", "size")) criterion else "name") + "_" + (if (desc) "desc" else "asc")
 
     /**
-     * Album dengan sampul mengikuti urutan aktif: sampul = media teratas menurut kriteria dan arah [sortKey];
-     * album sendiri diurutkan dengan nilai sampulnya (nama album untuk kriteria nama).
+     * Daftar album. Sampul (dan kolase) tiap album = media teratas menurut urutan album ITU SENDIRI
+     * (yang diatur di dalam album, kunci "b<bucketId>"), bukan urutan layar Album.
+     * Urutan [sortKey] hanya mengatur susunan album: Nama, Tanggal (terbaru di album), atau Lokasi (jalur folder).
      */
     fun albums(ctx: Context, items: List<MediaItem>, sortKey: String, query: String, showHidden: Boolean): List<Album> {
         val hidden = Prefs.hiddenIds
         val (crit, desc) = parseSort(sortKey)
-        val mk = mediaSortKey(crit, desc)
         var list = items.groupBy { it.bucketId }
             .filter { showHidden || it.key !in hidden }
             .map { (id, v) ->
-                val sorted = sortMedia(v, mk)
+                val sorted = sortMedia(v, Prefs.sortFor("b$id"))
                 Album(id, albumLabel(ctx, v.first()), v.size, sorted.first(), v.maxOf { it.dateModified }, v.first().path, sorted.take(4))
             }
         if (query.isNotBlank()) list = list.filter { it.name.contains(query, ignoreCase = true) }
         val cmp: Comparator<Album> = when (crit) {
-            "date" -> Comparator { a, b -> a.cover.dateModified.compareTo(b.cover.dateModified) }
-            "taken" -> Comparator { a, b -> a.cover.dateTaken.compareTo(b.cover.dateTaken) }
-            "size" -> Comparator { a, b -> a.cover.size.compareTo(b.cover.size) }
+            "date" -> Comparator { a, b -> a.latest.compareTo(b.latest) }
+            "location" -> Comparator { a, b -> natural(a.path, b.path) }
             else -> Comparator { a, b -> natural(a.name, b.name) }
         }
         val sorted = list.sortedWith(if (desc) cmp.reversed() else cmp)

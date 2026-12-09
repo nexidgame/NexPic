@@ -57,10 +57,12 @@ object Prefs {
         get() = sp.getString("album_sort", "name_asc") ?: "name_asc"
         set(v) = sp.edit().putString("album_sort", v).apply()
 
-    /** Urutan di Penjelajah: name | date | taken | size | location, diikuti _asc / _desc. */
-    var explorerSort: String
-        get() = sp.getString("explorer_sort", "name_asc") ?: "name_asc"
-        set(v) = sp.edit().putString("explorer_sort", v).apply()
+    /**
+     * Urutan daftar folder di Penjelajah, disimpan per layar: kunci = jalur relatif folder ("" = akar).
+     * Format: name | date | taken | size | location, diikuti _asc / _desc.
+     */
+    fun folderSortFor(rel: String): String = sp.getString("sort_f$rel", null) ?: "name_asc"
+    fun setFolderSortFor(rel: String, v: String) = sp.edit().putString("sort_f$rel", v).apply()
 
     var mediaSort: String
         get() = sp.getString("media_sort", "date_desc") ?: "date_desc"

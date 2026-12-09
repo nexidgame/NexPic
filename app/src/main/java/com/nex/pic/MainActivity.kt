@@ -252,7 +252,7 @@ class MainActivity : BaseActivity() {
         if (mode == 0 && Prefs.albumExplorer) {
             tiles = explorerTiles()
         } else if (mode == 0) {
-            albumList = MediaRepo.albums(this, all, Prefs.albumSort, query, Prefs.showHidden)
+            albumList = MediaRepo.albums(this, all, albumSortKey(), query, Prefs.showHidden)
             tiles = albumList.map { Tile(it.id, it.name, it.count.toString(), it.cover, parentOf(it.path), dateFmt.format(Date(it.latest)), it.covers) }
             selected = selected.filter { id -> albumList.any { it.id == id } }.toSet()
         } else {
@@ -279,11 +279,20 @@ class MainActivity : BaseActivity() {
 
     private class Row(val tile: Tile, val entry: Entry, val cover: MediaItem?, val lastMod: Long, val rel: String, val name: String)
 
-    /** Kunci urutan Penjelajah yang berlaku: layar hanya berisi folder -> nama/tanggal/lokasi; ada file -> nama/tanggal/tanggal pengambilan/ukuran. */
+    /** Urutan layar Album (daftar folder): hanya Nama, Tanggal, Lokasi. */
+    private fun albumSortKey(): String {
+        val k = Prefs.albumSort
+        return if (k.substringBefore('_') in setOf("name", "date", "location")) k else "name_asc"
+    }
+
+    /**
+     * Urutan layar Penjelajah [cwd], disimpan per folder. Layar hanya berisi folder -> Nama/Tanggal/Lokasi;
+     * layar yang punya foto/video langsung di folder itu -> Nama/Tanggal/Tanggal pengambilan/Ukuran.
+     */
     private fun explorerSortKey(withFiles: Boolean): String {
-        val parts = Prefs.explorerSort.split("_")
+        val k = Prefs.folderSortFor(cwd)
         val allowed = if (withFiles) setOf("name", "date", "taken", "size") else setOf("name", "date", "location")
-        return if (parts[0] in allowed) Prefs.explorerSort else "name_asc"
+        return if (k.substringBefore('_') in allowed) k else "name_asc"
     }
 
     private fun explorerSortOptions(): List<Pair<String, Int>> =
@@ -291,9 +300,10 @@ class MainActivity : BaseActivity() {
         else listOf("name" to R.string.sort_name, "date" to R.string.sort_date, "location" to R.string.sort_location)
 
     /**
-     * Isi folder [cwd]: media langsung di folder itu (kotak pertama), subfolder bermedia, lalu subfolder tanpa media.
-     * Sampul tiap kotak = media teratas menurut urutan aktif; folder tanpa media langsung mencari ke dalam subfolder
-     * (dipilih menurut urutan aktif) sampai ketemu media, lalu memakai aturan urutan yang sama di tingkat itu.
+     * Isi folder [cwd]: media langsung di folder itu (kotak pertama), subfolder tanpa media, lalu subfolder bermedia.
+     * Tiap folder memakai aturan urutannya sendiri: sampul folder bermedia = media teratas menurut urutan folder itu
+     * (yang diatur di dalamnya); sampul folder tanpa media = sampul subfolder pertama menurut urutan folder itu
+     * (Nama/Tanggal/Lokasi), lalu subfolder itu memakai aturan miliknya sendiri, dan seterusnya.
      */
     private fun explorerTiles(): List<Tile> {
         selected = emptySet()
@@ -325,33 +335,46 @@ class MainActivity : BaseActivity() {
         }
         fun relOf(name: String) = if (cwd.isEmpty()) name else "$cwd/$name"
 
-        // ada file (media) langsung di layar ini -> pilihan urutan lengkap; hanya folder -> nama/tanggal/lokasi
+        // ada foto/video langsung di folder ini -> pilihan urutan lengkap; hanya subfolder -> nama/tanggal/lokasi
         val names = subDirs(cwd)
         val selfItems = byRel[cwd]
-        explorerHasFiles = selfItems != null || names.any { byRel[relOf(it)] != null }
+        explorerHasFiles = selfItems != null
         val (crit, desc) = MediaRepo.parseSort(explorerSortKey(explorerHasFiles))
-        val mk = MediaRepo.mediaSortKey(crit, desc)
+
+        // tanggal folder: media terbaru di dalamnya; folder tanpa media memakai tanggal ubah folder
+        val dateMemo = HashMap<String, Long>()
+        fun dateOf(rel: String): Long = dateMemo.getOrPut(rel) {
+            val d = byRel[rel]
+            if (d != null) d.maxOf { it.dateModified }
+            else try { File(root, rel).lastModified() } catch (e: Exception) { 0L }
+        }
+        // aturan urutan sebuah folder tanpa media (disimpan per folder)
+        fun folderCrit(rel: String): Pair<String, Boolean> {
+            val p = MediaRepo.parseSort(Prefs.folderSortFor(rel))
+            return if (p.first in setOf("name", "date", "location")) p else ("name" to false)
+        }
 
         val memo = HashMap<String, List<MediaItem>>()
         fun coverOf(rel: String, depth: Int): List<MediaItem> {
             memo[rel]?.let { return it }
             val direct = byRel[rel]
             val res: List<MediaItem> = when {
-                direct != null -> MediaRepo.sortMedia(direct, mk).take(4)
+                // folder bermedia: urutan media folder itu sendiri
+                direct != null -> MediaRepo.sortMedia(direct, Prefs.sortFor("b${direct.first().bucketId}")).take(4)
                 depth > 12 -> emptyList()
                 else -> {
+                    // folder tanpa media: subfolder pertama menurut urutan folder ini
+                    val (fc, fd) = folderCrit(rel)
                     val cands = (mediaKids[rel] ?: emptySet<String>()).map { n ->
                         val r = if (rel.isEmpty()) n else "$rel/$n"
                         Triple(n, r, coverOf(r, depth + 1))
                     }.filter { it.third.isNotEmpty() }
-                    val c: Comparator<Triple<String, String, List<MediaItem>>> = when (crit) {
-                        "date" -> compareBy<Triple<String, String, List<MediaItem>>> { it.third[0].dateModified }
-                        "taken" -> compareBy<Triple<String, String, List<MediaItem>>> { it.third[0].dateTaken }
-                        "size" -> compareBy<Triple<String, String, List<MediaItem>>> { it.third[0].size }
+                    val c: Comparator<Triple<String, String, List<MediaItem>>> = when (fc) {
+                        "date" -> compareBy<Triple<String, String, List<MediaItem>>> { dateOf(it.second) }
                         "location" -> Comparator { x, y -> MediaRepo.natural(x.second, y.second) }
                         else -> Comparator { x, y -> MediaRepo.natural(x.first, y.first) }
                     }
-                    cands.minWithOrNull(if (desc) c.reversed() else c)?.third ?: emptyList()
+                    cands.minWithOrNull(if (fd) c.reversed() else c)?.third ?: emptyList()
                 }
             }
             memo[rel] = res
@@ -368,7 +391,7 @@ class MainActivity : BaseActivity() {
                 val cv = coverOf(cwd, 0)
                 self = Row(
                     Tile(f.bucketId, name, selfItems.size.toString(), cv[0], parentOf(f.path), dateFmt.format(Date(selfItems.maxOf { it.dateModified })), cv),
-                    Entry(cwd, name, f.bucketId, false, true), cv[0], 0L, cwd, name
+                    Entry(cwd, name, f.bucketId, false, true), cv[0], dateOf(cwd), cwd, name
                 )
             }
         }
@@ -381,7 +404,7 @@ class MainActivity : BaseActivity() {
             if (direct != null) {
                 media.add(Row(
                     Tile(direct.first().bucketId, name, direct.size.toString(), cv[0], parentOf("$rel/"), dateFmt.format(Date(direct.maxOf { it.dateModified })), cv),
-                    Entry(rel, name, direct.first().bucketId, kids, false), cv[0], 0L, rel, name
+                    Entry(rel, name, direct.first().bucketId, kids, false), cv[0], dateOf(rel), rel, name
                 ))
             } else {
                 val key = ("dir:$rel").hashCode().toLong()
@@ -393,14 +416,15 @@ class MainActivity : BaseActivity() {
             }
         }
         val cmp: Comparator<Row> = when (crit) {
-            "date" -> Comparator { x, y -> (x.cover?.dateModified ?: x.lastMod).compareTo(y.cover?.dateModified ?: y.lastMod) }
+            "date" -> Comparator { x, y -> x.lastMod.compareTo(y.lastMod) }
             "taken" -> Comparator { x, y -> (x.cover?.dateTaken ?: 0L).compareTo(y.cover?.dateTaken ?: 0L) }
             "size" -> Comparator { x, y -> (x.cover?.size ?: 0L).compareTo(y.cover?.size ?: 0L) }
             "location" -> Comparator { x, y -> MediaRepo.natural(x.rel, y.rel) }
             else -> Comparator { x, y -> MediaRepo.natural(x.name, y.name) }
         }
         val c = if (desc) cmp.reversed() else cmp
-        val rows = listOfNotNull(self) + media.sortedWith(c) + folders.sortedWith(c)
+        // seperti video contoh: folder tanpa media dulu, lalu folder bermedia; masing-masing mengikuti urutan layar ini
+        val rows = listOfNotNull(self) + folders.sortedWith(c) + media.sortedWith(c)
         explorerMap = rows.associate { it.tile.key to it.entry }
         return rows.map { it.tile }
     }
@@ -491,15 +515,12 @@ class MainActivity : BaseActivity() {
                 explorerSortOptions(),
                 explorerSortKey(explorerHasFiles)
             ) {
-                Prefs.explorerSort = it
+                Prefs.setFolderSortFor(cwd, it)
                 render()
             } else sortMenu(
                 b.toolbar.findViewById<View>(R.id.action_sort) ?: b.toolbar,
-                listOf(
-                    "name" to R.string.sort_name, "date" to R.string.sort_date, "taken" to R.string.sort_taken,
-                    "size" to R.string.sort_size
-                ),
-                Prefs.albumSort
+                listOf("name" to R.string.sort_name, "date" to R.string.sort_date, "location" to R.string.sort_location),
+                albumSortKey()
             ) {
                 Prefs.albumSort = it
                 render()
