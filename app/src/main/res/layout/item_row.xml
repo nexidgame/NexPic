@@ -30,11 +30,13 @@
 
             <ImageView
                 android:id="@+id/play"
-                android:layout_width="21dp"
-                android:layout_height="21dp"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:layout_gravity="center"
+                android:background="@drawable/bg_circle_dark"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_play_ring"
+                android:src="@drawable/ic_play_circle"
+                android:tint="@color/white"
                 android:visibility="gone" />
 
             <ImageView
