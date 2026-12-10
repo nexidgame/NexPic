@@ -1,5 +1,6 @@
 package com.nex.pic
 
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
@@ -145,6 +146,27 @@ abstract class BaseActivity : AppCompatActivity() {
     }
 
     protected fun toast(@StringRes r: Int) = Toast.makeText(this, r, Toast.LENGTH_SHORT).show()
+
+    /**
+     * Ikon pensil: tampilkan daftar pilihan editor Android ("Sunting"), seperti QuickPic. Editor Nex Pic ikut
+     * ada di daftar itu. Nama, jenis, dan folder dikirim sebagai extra supaya editor Nex Pic menyimpan salinan
+     * di folder yang sama; aplikasi lain mengabaikannya.
+     */
+    protected fun editItem(it: MediaItem) {
+        if (it.isVideo) {
+            toast(R.string.images_only)
+            return
+        }
+        val mime = if (it.mime.startsWith("image")) it.mime else "image/*"
+        val edit = Intent(Intent.ACTION_EDIT).setDataAndType(it.uri, mime)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .putExtra("name", it.name).putExtra("mime", it.mime).putExtra("path", it.path)
+        try {
+            startActivity(Intent.createChooser(edit, getString(R.string.editor_label)))
+        } catch (e: Exception) {
+            EditorActivity.start(this, it)
+        }
+    }
 
     protected fun inputDialog(
         @StringRes title: Int,

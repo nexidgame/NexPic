@@ -224,7 +224,7 @@ class MediaListActivity : BaseActivity() {
             R.id.action_move -> ops.transfer(selectedItems(), true) { afterOp() }
             R.id.action_copy -> ops.transfer(selectedItems(), false) { afterOp() }
             R.id.action_details -> ops.details(selectedItems())
-            R.id.action_edit -> single()?.let { EditorActivity.start(this, it) }
+            R.id.action_edit -> single()?.let { editItem(it) }
             R.id.action_set_as -> single()?.let { ops.setAs(it, b.toolbar) }
             R.id.action_show_map -> single()?.let { ops.locate(it) }
             R.id.action_rename -> {

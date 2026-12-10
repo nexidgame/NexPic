@@ -247,7 +247,7 @@ class ViewerActivity : BaseActivity() {
     private fun onMenu(id: Int): Boolean {
         val it = cur() ?: return true
         when (id) {
-            R.id.action_edit -> if (it.isVideo) toast(R.string.images_only) else EditorActivity.start(this, it)
+            R.id.action_edit -> editItem(it)
             R.id.action_delete -> ops.confirmDelete(anchor(R.id.action_delete), listOf(it)) {
                 val p = b.pager.currentItem
                 items.removeAt(p)
