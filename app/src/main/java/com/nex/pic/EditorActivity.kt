@@ -29,6 +29,8 @@ class EditorActivity : BaseActivity() {
     private lateinit var b: ActivityEditorBinding
     private val exec = Executors.newSingleThreadExecutor()
     private var bmp: Bitmap? = null
+    private var srcName = "image"
+    private var srcMime = "image/jpeg"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,6 +45,15 @@ class EditorActivity : BaseActivity() {
         if (uri == null) {
             finish()
             return
+        }
+        // dibuka dari dalam aplikasi: nama dan jenis dikirim lewat extra; dari aplikasi lain (Sunting): dibaca dari berkasnya
+        if (intent.hasExtra("name")) {
+            srcName = intent.getStringExtra("name") ?: srcName
+            srcMime = intent.getStringExtra("mime") ?: srcMime
+        } else {
+            val info = MediaRepo.fromUri(this, uri, intent.type)
+            srcName = info.name
+            srcMime = info.mime
         }
         exec.execute {
             try {
@@ -99,7 +110,7 @@ class EditorActivity : BaseActivity() {
 
     private fun save() {
         val out = b.crop.crop() ?: return
-        val mime = intent.getStringExtra("mime") ?: "image/jpeg"
+        val mime = srcMime
         val fmt: Bitmap.CompressFormat
         val ext: String
         val outMime: String
@@ -108,11 +119,12 @@ class EditorActivity : BaseActivity() {
             mime.contains("webp") -> { fmt = Bitmap.CompressFormat.WEBP_LOSSLESS; ext = "webp"; outMime = "image/webp" }
             else -> { fmt = Bitmap.CompressFormat.JPEG; ext = "jpg"; outMime = "image/jpeg" }
         }
-        val base = (intent.getStringExtra("name") ?: "image").substringBeforeLast('.') + "_edit"
+        val base = srcName.substringBeforeLast('.') + "_edit"
         val rel0 = intent.getStringExtra("path") ?: ""
         val rel = if (rel0.startsWith("DCIM/") || rel0.startsWith("Pictures/")) rel0 else "Pictures/NexPic/"
         exec.execute {
             var ok = false
+            var savedUri: android.net.Uri? = null
             try {
                 val cv = ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, "$base.$ext")
@@ -126,6 +138,7 @@ class EditorActivity : BaseActivity() {
                     contentResolver.openOutputStream(u)?.use { out.compress(fmt, 95, it) }
                     contentResolver.update(u, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
                     ok = true
+                    savedUri = u
                 }
             } catch (e: Exception) {
                 ok = false
@@ -133,6 +146,8 @@ class EditorActivity : BaseActivity() {
             runOnUiThread {
                 if (ok) {
                     Toast.makeText(this, getString(R.string.saved_fmt, rel), Toast.LENGTH_LONG).show()
+                    // beri tahu aplikasi pemanggil (bila dibuka dari aplikasi lain) lokasi salinan hasil edit
+                    setResult(RESULT_OK, Intent().setData(savedUri))
                     finish()
                 } else toast(R.string.error)
             }

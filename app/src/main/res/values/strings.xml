@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Nex Pic</string>
     <string name="video_player">Pemutar video</string>
+    <string name="editor_label">Sunting</string>
     <string name="albums">Album</string>
     <string name="moments">Momen</string>
     <string name="camera">Kamera</string>
