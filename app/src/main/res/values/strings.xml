@@ -104,8 +104,9 @@
     <string name="clear_cache_sum">Hapus thumbnail dan cache pratinjau</string>
     <string name="cache_cleared">Cache dibersihkan</string>
 
-    <string name="version_fmt">Versi %1$s</string>
-    <string name="about_desc">Galeri ringan bergaya Material 3 dengan Monet, tema AMOLED, dan zoom ketuk dua kali.</string>
+    <string name="version_fmt">%1$s</string>
+    <string name="about_version_title">Versi</string>
+    <string name="about_desc">Galeri ringan untuk foto dan video. Lihat album dengan mode Default, Ditumpuk, Grid, atau Daftar, jelajahi folder penyimpanan, atur urutan tiap folder sendiri-sendiri, dan buka momen per bulan. Dilengkapi editor, slideshow, pemutar video dengan gestur, dan kunci aplikasi.</string>
 
     <string name="sel_fmt">%1$d/%2$d</string>
     <string name="rotate">Rotasi</string>

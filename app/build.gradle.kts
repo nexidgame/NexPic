@@ -11,8 +11,8 @@ android {
         applicationId = "com.nex.pic"
         minSdk = 30          // Android 11
         targetSdk = 36       // Android 16
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 8
+        versionName = "8.0"
     }
 
     val ksFile = file("nexpic.jks")
