@@ -140,18 +140,6 @@ class TileAdapter(
         }
         if (holder is RowVH) {
             val b = holder.b
-            // baris hanya berisi nama (momen): thumbnail dan tinggi baris dibuat lebih ringkas
-            val compact = t.line3 == null
-            val d = b.root.resources.displayMetrics.density
-            val sz = ((if (compact) 48 else 64) * d).toInt()
-            b.thumbBox.layoutParams.let {
-                if (it.width != sz) {
-                    it.width = sz
-                    it.height = sz
-                    b.thumbBox.layoutParams = it
-                }
-            }
-            b.root.minimumHeight = ((if (compact) 56 else 72) * d).toInt()
             load(b.img, t, true)
             b.title.text = t.title
             b.sub.text = t.sub
@@ -162,7 +150,7 @@ class TileAdapter(
             b.line3.visibility = if (t.line3 == null) View.GONE else View.VISIBLE
             b.play.visibility = if (t.item?.isVideo == true) View.VISIBLE else View.GONE
             b.check.visibility = if (sel) View.VISIBLE else View.GONE
-            b.root.setBackgroundColor(if (sel) 0x552F6FED else 0)
+            b.rowBox.setBackgroundColor(if (sel) 0x552F6FED else 0)
             b.root.setOnClickListener { onClick(holder.bindingAdapterPosition, t) }
             b.root.setOnLongClickListener {
                 onLong?.invoke(holder.bindingAdapterPosition, t)
