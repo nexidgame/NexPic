@@ -7,6 +7,7 @@ import android.provider.MediaStore
 import android.provider.MediaStore.Files.FileColumns
 import android.provider.MediaStore.MediaColumns
 import android.provider.OpenableColumns
+import android.webkit.MimeTypeMap
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -114,8 +115,13 @@ object MediaRepo {
         return out
     }
 
-    fun fromUri(ctx: Context, uri: Uri): MediaItem {
-        val mime = ctx.contentResolver.getType(uri) ?: "image/*"
+    /**
+     * Item dari berkas yang dibuka aplikasi lain. Jenis berkas ditentukan dari beberapa sumber sekaligus,
+     * karena banyak aplikasi mengirim jenis yang kosong atau umum (mis. application/octet-stream):
+     * jenis dari penyedia berkas, jenis pada intent ([hint]), lalu ekstensi nama berkas.
+     */
+    fun fromUri(ctx: Context, uri: Uri, hint: String? = null): MediaItem {
+        val resolved = try { ctx.contentResolver.getType(uri) } catch (e: Exception) { null }
         var name = uri.lastPathSegment ?: "media"
         var size = 0L
         try {
@@ -127,7 +133,13 @@ object MediaRepo {
             }
         } catch (e: Exception) {
         }
-        return MediaItem(-1, uri, name, mime, mime.startsWith("video"), 0, "", 0, 0, 0, size, 0, 0, 0, "")
+        val ext = name.substringAfterLast('.', "").lowercase()
+        val byExt = if (ext.isEmpty()) null else MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+        val sources = listOfNotNull(resolved, hint, byExt)
+        val video = sources.any { it.startsWith("video") }
+        val mime = if (video) sources.first { it.startsWith("video") }
+        else sources.firstOrNull { it.startsWith("image") && !it.endsWith("*") } ?: sources.firstOrNull { it.startsWith("image") } ?: "image/*"
+        return MediaItem(-1, uri, name, mime, video, 0, "", 0, 0, 0, size, 0, 0, 0, "")
     }
 
     fun natural(a: String, b: String): Int {

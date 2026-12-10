@@ -122,12 +122,18 @@ class ViewerActivity : BaseActivity() {
         val to = intent.getLongExtra("to", Long.MAX_VALUE)
         val skey = intent.getStringExtra("skey") ?: ""
         exec.execute {
-            val l = if (ext != null) listOf(MediaRepo.fromUri(this, ext))
+            val l = if (ext != null) listOf(MediaRepo.fromUri(this, ext, intent.type))
             else MediaRepo.sortMedia(
                 MediaRepo.load(this, if (bucket != NO_BUCKET) bucket else null, from, to), Prefs.sortFor(skey)
             )
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
+                // video dari aplikasi lain: langsung diputar di pemutar video, bukan ditampilkan sebagai foto
+                if (ext != null && l.firstOrNull()?.isVideo == true) {
+                    playVideo(l[0])
+                    finish()
+                    return@runOnUiThread
+                }
                 if (l.isEmpty()) {
                     finish()
                     return@runOnUiThread
@@ -232,7 +238,10 @@ class ViewerActivity : BaseActivity() {
     }
 
     private fun playVideo(it: MediaItem) {
-        startActivity(Intent(this, VideoActivity::class.java).setData(it.uri).putExtra("name", it.name))
+        startActivity(
+            Intent(this, VideoActivity::class.java).setData(it.uri).putExtra("name", it.name)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        )
     }
 
     private fun onMenu(id: Int): Boolean {
