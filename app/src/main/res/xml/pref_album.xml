@@ -10,6 +10,5 @@
     <PreferenceCategory android:title="@string/cat_nav" app:iconSpaceReserved="false">
         <SwitchPreferenceCompat android:key="album_horizontal" android:title="@string/nav_horizontal" android:summary="@string/nav_horizontal_sum" android:defaultValue="false" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat android:key="square_thumbs" android:title="@string/square_thumbs" android:defaultValue="true" app:iconSpaceReserved="false" />
-        <ListPreference android:key="thumb_size" android:title="@string/thumb_size" android:entries="@array/thumb_entries" android:entryValues="@array/thumb_values" android:defaultValue="medium" app:iconSpaceReserved="false" app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 </PreferenceScreen>

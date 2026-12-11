@@ -28,10 +28,6 @@ object Prefs {
     val smoothZoom: Boolean get() = sp.getBoolean("smooth_zoom", false)
     val doubleTapZoom: Float get() = (sp.getString("double_tap_zoom", "2.5") ?: "2.5").toFloatOrNull() ?: 2.5f
 
-    var thumbSize: String
-        get() = sp.getString("thumb_size", "medium") ?: "medium"
-        set(v) = sp.edit().putString("thumb_size", v).apply()
-
     /** Mode tampilan daftar album: default | stack | grid | list. */
     var albumView: String
         get() = sp.getString("album_view", "default") ?: "default"
@@ -109,11 +105,6 @@ object Prefs {
         get() = sp.getString("last_bucket", "") ?: ""
         set(v) = sp.edit().putString("last_bucket", v).apply()
 
-    /** Lebar target thumbnail (dp) untuk menghitung jumlah kolom. */
-    val targetDp: Int
-        get() = when (thumbSize) {
-            "small" -> 90
-            "large" -> 170
-            else -> 120
-        }
+    /** Lebar target thumbnail (dp) untuk menghitung jumlah kolom (tetap, setara pilihan "Sedang" yang dulu). */
+    val targetDp: Int = 120
 }

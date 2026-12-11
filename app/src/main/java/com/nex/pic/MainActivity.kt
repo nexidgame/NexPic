@@ -192,11 +192,7 @@ class MainActivity : BaseActivity() {
         val cur = b.list.layoutManager as? GridLayoutManager
         if (Prefs.albumHorizontal) {
             val land = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-            val base = when (Prefs.thumbSize) {
-                "small" -> 5
-                "large" -> 3
-                else -> 4
-            }
+            val base = 4
             val rows = if (land) max(2, base - 2) else base
             if (!horizontal || cur == null || cur.orientation != RecyclerView.HORIZONTAL || cur.spanCount != rows) {
                 // perkiraan awal; ukuran pasnya dihitung ulang di fitCells() setelah layout

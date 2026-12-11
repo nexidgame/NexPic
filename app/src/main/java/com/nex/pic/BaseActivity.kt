@@ -92,10 +92,23 @@ abstract class BaseActivity : AppCompatActivity() {
         } else {
             theme.applyStyle(
                 when (Prefs.palette) {
+                    "navy" -> R.style.ThemeOverlay_NexPic_Navy
+                    "sky" -> R.style.ThemeOverlay_NexPic_Sky
                     "teal" -> R.style.ThemeOverlay_NexPic_Teal
-                    "purple" -> R.style.ThemeOverlay_NexPic_Purple
-                    "rose" -> R.style.ThemeOverlay_NexPic_Rose
+                    "green" -> R.style.ThemeOverlay_NexPic_Green
+                    "lime" -> R.style.ThemeOverlay_NexPic_Lime
+                    "yellow" -> R.style.ThemeOverlay_NexPic_Yellow
                     "orange" -> R.style.ThemeOverlay_NexPic_Orange
+                    "red" -> R.style.ThemeOverlay_NexPic_Red
+                    "rose" -> R.style.ThemeOverlay_NexPic_Rose
+                    "magenta" -> R.style.ThemeOverlay_NexPic_Magenta
+                    "purple" -> R.style.ThemeOverlay_NexPic_Purple
+                    "indigo" -> R.style.ThemeOverlay_NexPic_Indigo
+                    "brown" -> R.style.ThemeOverlay_NexPic_Brown
+                    "gray" -> R.style.ThemeOverlay_NexPic_Gray
+                    "slate" -> R.style.ThemeOverlay_NexPic_Slate
+                    "black" -> R.style.ThemeOverlay_NexPic_Black
+                    "pink" -> R.style.ThemeOverlay_NexPic_Pink
                     else -> R.style.ThemeOverlay_NexPic_Blue
                 }, true
             )
@@ -146,6 +159,25 @@ abstract class BaseActivity : AppCompatActivity() {
     }
 
     protected fun toast(@StringRes r: Int) = Toast.makeText(this, r, Toast.LENGTH_SHORT).show()
+
+    /**
+     * Buka video di aplikasi lain (mis. MX Player, VLC) lewat daftar bawaan Android; di daftar itu
+     * ada pilihan "Sekali ini saja" / "Selalu". Hanya untuk video.
+     */
+    protected fun openVideoWith(it: MediaItem) {
+        if (!it.isVideo) {
+            toast(R.string.video_only)
+            return
+        }
+        val view = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(it.uri, if (it.mime.startsWith("video")) it.mime else "video/*")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        try {
+            startActivity(view)
+        } catch (e: Exception) {
+            toast(R.string.no_app_found)
+        }
+    }
 
     /**
      * Ikon pensil: tampilkan daftar pilihan editor Android ("Sunting"), seperti QuickPic. Editor Nex Pic ikut
@@ -226,19 +258,6 @@ abstract class BaseActivity : AppCompatActivity() {
             true
         }
         pm.show()
-    }
-
-    protected fun thumbDialog(onChanged: () -> Unit) {
-        val values = resources.getStringArray(R.array.thumb_values)
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.view_mode)
-            .setSingleChoiceItems(R.array.thumb_entries, values.indexOf(Prefs.thumbSize)) { d, i ->
-                Prefs.thumbSize = values[i]
-                d.dismiss()
-                onChanged()
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
     }
 
     /**
