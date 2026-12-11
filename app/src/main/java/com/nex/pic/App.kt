@@ -6,7 +6,7 @@ import androidx.appcompat.app.AppCompatDelegate
 
 class App : Application() {
 
-    private val themeKeys = setOf("theme_mode", "amoled", "dynamic_color", "palette", "translucent", "include_videos", "numeric_sort", "square_thumbs")
+    private val themeKeys = setOf("theme_mode", "amoled", "dynamic_color", "palette", "theme_color", "palette_follow", "translucent", "include_videos", "numeric_sort", "square_thumbs")
 
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key in themeKeys) {

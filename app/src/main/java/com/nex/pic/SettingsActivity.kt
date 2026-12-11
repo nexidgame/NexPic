@@ -16,7 +16,7 @@ import com.nex.pic.databinding.ActivitySettingsBinding
 
 class SettingsActivity : BaseActivity() {
 
-    private val themeKeys = setOf("theme_mode", "amoled", "dynamic_color", "palette", "translucent")
+    private val themeKeys = setOf("theme_mode", "amoled", "dynamic_color", "palette", "theme_color", "palette_follow", "translucent")
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key in themeKeys) recreate()
         else if (key == "hide_status_bar" || key == "auto_hide_nav") applySystemBars()

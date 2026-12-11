@@ -15,6 +15,10 @@ object Prefs {
     val amoled: Boolean get() = sp.getBoolean("amoled", false)
     val dynamic: Boolean get() = sp.getBoolean("dynamic_color", true)
     val palette: String get() = sp.getString("palette", "blue") ?: "blue"
+    /** Warna tema (satu dari 18 kotak warna): mewarnai latar dan permukaan saat Tema = Warna. */
+    val themeColor: String get() = sp.getString("theme_color", "blue") ?: "blue"
+    /** Warna aksen (tombol, sakelar) otomatis mengikuti warna tema. */
+    val paletteFollow: Boolean get() = sp.getBoolean("palette_follow", true)
     val translucent: Boolean get() = sp.getBoolean("translucent", false)
     val lock: Boolean get() = sp.getBoolean("lock_app", false)
     val includeVideos: Boolean get() = sp.getBoolean("include_videos", true)
@@ -105,6 +109,6 @@ object Prefs {
         get() = sp.getString("last_bucket", "") ?: ""
         set(v) = sp.edit().putString("last_bucket", v).apply()
 
-    /** Lebar target thumbnail (dp) untuk menghitung jumlah kolom (tetap, ukuran "Sedang"). */
+    /** Lebar target thumbnail (dp) untuk menghitung jumlah kolom (tetap, setara pilihan "Sedang" yang dulu). */
     val targetDp: Int = 120
 }

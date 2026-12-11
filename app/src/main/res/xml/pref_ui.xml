@@ -2,9 +2,11 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
     <PreferenceCategory android:title="@string/cat_appearance" app:iconSpaceReserved="false">
         <ListPreference android:key="theme_mode" android:title="@string/theme" android:entries="@array/theme_entries" android:entryValues="@array/theme_values" android:defaultValue="system" app:iconSpaceReserved="false" app:useSimpleSummaryProvider="true" />
+        <com.nex.pic.PalettePreference android:key="theme_color" android:title="@string/theme_color" android:summary="@string/theme_color_sum" android:defaultValue="blue" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat android:key="amoled" android:title="@string/amoled" android:summary="@string/amoled_sum" android:defaultValue="false" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat android:key="dynamic_color" android:title="@string/dynamic" android:summary="@string/dynamic_sum" android:defaultValue="true" app:iconSpaceReserved="false" />
-        <ListPreference android:key="palette" android:title="@string/palette" android:entries="@array/palette_entries" android:entryValues="@array/palette_values" android:defaultValue="blue" app:iconSpaceReserved="false" app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat android:key="palette_follow" android:title="@string/palette_follow" android:summary="@string/palette_follow_sum" android:defaultValue="true" android:disableDependentsState="true" app:iconSpaceReserved="false" />
+        <com.nex.pic.PalettePreference android:key="palette" android:title="@string/palette" android:summary="@string/palette_sum" android:defaultValue="blue" android:dependency="palette_follow" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat android:key="translucent" android:title="@string/translucent" android:summary="@string/translucent_sum" android:defaultValue="false" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat android:key="hide_status_bar" android:title="@string/hide_status_bar" android:summary="@string/hide_status_bar_sum" android:defaultValue="false" app:iconSpaceReserved="false" />
     </PreferenceCategory>

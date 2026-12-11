@@ -3,6 +3,8 @@
     <string name="app_name">Nex Pic</string>
     <string name="video_player">Pemutar video</string>
     <string name="editor_label">Sunting</string>
+    <string name="video_only">Hanya untuk video</string>
+    <string name="no_app_found">Tidak ada aplikasi yang bisa memutar video ini</string>
     <string name="albums">Album</string>
     <string name="moments">Momen</string>
     <string name="camera">Kamera</string>
@@ -72,6 +74,11 @@
     <string name="dynamic_sum">Ikuti warna wallpaper (Android 12+)</string>
     <string name="dynamic_unavailable">Tidak tersedia di Android 11, palet kustom dipakai</string>
     <string name="palette">Palet warna kustom</string>
+    <string name="palette_sum">Warna aksen: tombol, sakelar, dan sorotan.</string>
+    <string name="theme_color">Warna tema</string>
+    <string name="theme_color_sum">Mewarnai latar dan permukaan saat Tema dipilih Warna.</string>
+    <string name="palette_follow">Aksen ikut warna tema</string>
+    <string name="palette_follow_sum">Matikan untuk memilih warna aksen sendiri.</string>
     <string name="translucent">Bilah translusen</string>
     <string name="translucent_sum">Bilah atas dibuat tembus pandang</string>
 
