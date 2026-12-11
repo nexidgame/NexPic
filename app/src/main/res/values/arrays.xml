@@ -5,8 +5,6 @@
     <string-array name="palette_entries"><item>Biru</item><item>Biru tua</item><item>Langit</item><item>Tosca</item><item>Hijau</item><item>Lime</item><item>Kuning</item><item>Jingga</item><item>Merah</item><item>Mawar</item><item>Magenta</item><item>Ungu</item><item>Indigo</item><item>Cokelat</item><item>Abu</item><item>Slate</item><item>Hitam</item><item>Pink muda</item></string-array>
     <string-array name="palette_values"><item>blue</item><item>navy</item><item>sky</item><item>teal</item><item>green</item><item>lime</item><item>yellow</item><item>orange</item><item>red</item><item>rose</item><item>magenta</item><item>purple</item><item>indigo</item><item>brown</item><item>gray</item><item>slate</item><item>black</item><item>pink</item></string-array>
     <string-array name="palette_colors"><item>#2F6FED</item><item>#1E4DB7</item><item>#3B9EFF</item><item>#1D9E75</item><item>#3B8F3B</item><item>#8DB600</item><item>#F2C200</item><item>#F08A24</item><item>#E24B4A</item><item>#D4537E</item><item>#C2185B</item><item>#7F4FD8</item><item>#4F46C8</item><item>#8D6E63</item><item>#78828C</item><item>#475569</item><item>#1F2937</item><item>#F29BB8</item></string-array>
-    <string-array name="thumb_entries"><item>Kecil</item><item>Sedang</item><item>Besar</item></string-array>
-    <string-array name="thumb_values"><item>small</item><item>medium</item><item>large</item></string-array>
     <string-array name="interval_entries"><item>2 detik</item><item>3 detik</item><item>5 detik</item><item>8 detik</item></string-array>
     <string-array name="interval_values"><item>2</item><item>3</item><item>5</item><item>8</item></string-array>
     <string-array name="zoom_entries"><item>2x</item><item>2,5x</item><item>3x</item><item>4x</item></string-array>

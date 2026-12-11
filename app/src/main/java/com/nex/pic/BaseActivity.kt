@@ -260,19 +260,6 @@ abstract class BaseActivity : AppCompatActivity() {
         pm.show()
     }
 
-    protected fun thumbDialog(onChanged: () -> Unit) {
-        val values = resources.getStringArray(R.array.thumb_values)
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.view_mode)
-            .setSingleChoiceItems(R.array.thumb_entries, values.indexOf(Prefs.thumbSize)) { d, i ->
-                Prefs.thumbSize = values[i]
-                d.dismiss()
-                onChanged()
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
-
     /**
      * Popup "Mode penglihatan". Album: Default / Ditumpuk / Grid / Daftar + kotak centang Penjelajah.
      * Momen: hanya Grid / Daftar. Mode hanya mengubah daftar album/momen, bukan isi di dalamnya.
