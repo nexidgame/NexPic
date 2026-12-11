@@ -105,6 +105,6 @@ object Prefs {
         get() = sp.getString("last_bucket", "") ?: ""
         set(v) = sp.edit().putString("last_bucket", v).apply()
 
-    /** Lebar target thumbnail (dp) untuk menghitung jumlah kolom (tetap, setara pilihan "Sedang" yang dulu). */
+    /** Lebar target thumbnail (dp) untuk menghitung jumlah kolom (tetap, ukuran "Sedang"). */
     val targetDp: Int = 120
 }
