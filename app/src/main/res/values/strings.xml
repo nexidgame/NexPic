@@ -74,11 +74,7 @@
     <string name="dynamic_sum">Ikuti warna wallpaper (Android 12+)</string>
     <string name="dynamic_unavailable">Tidak tersedia di Android 11, palet kustom dipakai</string>
     <string name="palette">Palet warna kustom</string>
-    <string name="palette_sum">Warna aksen: tombol, sakelar, dan sorotan.</string>
-    <string name="theme_color">Warna tema</string>
-    <string name="theme_color_sum">Mewarnai latar dan permukaan saat Tema dipilih Warna.</string>
-    <string name="palette_follow">Aksen ikut warna tema</string>
-    <string name="palette_follow_sum">Matikan untuk memilih warna aksen sendiri.</string>
+    <string name="palette_sum">Berlaku bila warna dinamis dimatikan.</string>
     <string name="translucent">Bilah translusen</string>
     <string name="translucent_sum">Bilah atas dibuat tembus pandang</string>
 
@@ -90,6 +86,7 @@
     <string name="numeric_sort_sum">Pertimbangkan angka dalam nama sebagai urutan numerik</string>
     <string name="cat_nav">Tampilan</string>
     <string name="square_thumbs">Potong thumbnail menjadi persegi</string>
+    <string name="thumb_size">Ukuran thumbnail</string>
 
     <string name="cat_viewer">Penampil</string>
     <string name="info_bar">Tampilkan info di bagian bawah</string>

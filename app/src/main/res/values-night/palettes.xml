@@ -1,48 +1,165 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="ThemeOverlay.NexPic.Blue" parent="">
-        <item name="colorPrimary">#A8C7FA</item>
-        <item name="colorOnPrimary">#062E6F</item>
-        <item name="colorPrimaryContainer">#0842A0</item>
-        <item name="colorOnPrimaryContainer">#D3E3FD</item>
-        <item name="colorSecondaryContainer">#3C4A62</item>
-        <item name="colorOnSecondaryContainer">#DAE2F9</item>
-        <item name="colorSecondary">#A8C7FA</item>
+        <item name="colorPrimary">#B1C5FF</item>
+        <item name="colorOnPrimary">#002C72</item>
+        <item name="colorPrimaryContainer">#2F6FED</item>
+        <item name="colorOnPrimaryContainer">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#344779</item>
+        <item name="colorOnSecondaryContainer">#A4B7F0</item>
+        <item name="colorSecondary">#B1C5FF</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Navy" parent="">
+        <item name="colorPrimary">#B4C5FF</item>
+        <item name="colorOnPrimary">#002A78</item>
+        <item name="colorPrimaryContainer">#1E4DB7</item>
+        <item name="colorOnPrimaryContainer">#B8C8FF</item>
+        <item name="colorSecondaryContainer">#3A4870</item>
+        <item name="colorOnSecondaryContainer">#AAB7E6</item>
+        <item name="colorSecondary">#B4C5FF</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Sky" parent="">
+        <item name="colorPrimary">#A1C9FF</item>
+        <item name="colorOnPrimary">#00325B</item>
+        <item name="colorPrimaryContainer">#3B9EFF</item>
+        <item name="colorOnPrimaryContainer">#00345E</item>
+        <item name="colorSecondaryContainer">#2A486C</item>
+        <item name="colorOnSecondaryContainer">#99B7E1</item>
+        <item name="colorSecondary">#A1C9FF</item>
     </style>
     <style name="ThemeOverlay.NexPic.Teal" parent="">
-        <item name="colorPrimary">#82D5C4</item>
-        <item name="colorOnPrimary">#003730</item>
-        <item name="colorPrimaryContainer">#005046</item>
-        <item name="colorOnPrimaryContainer">#9FF2E0</item>
-        <item name="colorSecondaryContainer">#324B47</item>
-        <item name="colorOnSecondaryContainer">#CCE8E2</item>
-        <item name="colorSecondary">#82D5C4</item>
+        <item name="colorPrimary">#68DBAE</item>
+        <item name="colorOnPrimary">#003827</item>
+        <item name="colorPrimaryContainer">#26A37A</item>
+        <item name="colorOnPrimaryContainer">#002B1D</item>
+        <item name="colorSecondaryContainer">#295140</item>
+        <item name="colorOnSecondaryContainer">#97C2AC</item>
+        <item name="colorSecondary">#68DBAE</item>
     </style>
-    <style name="ThemeOverlay.NexPic.Purple" parent="">
-        <item name="colorPrimary">#D0BCFF</item>
-        <item name="colorOnPrimary">#381E72</item>
-        <item name="colorPrimaryContainer">#4F378B</item>
-        <item name="colorOnPrimaryContainer">#EADDFF</item>
-        <item name="colorSecondaryContainer">#4A4458</item>
-        <item name="colorOnSecondaryContainer">#E8DEF8</item>
-        <item name="colorSecondary">#D0BCFF</item>
+    <style name="ThemeOverlay.NexPic.Green" parent="">
+        <item name="colorPrimary">#84DA7C</item>
+        <item name="colorOnPrimary">#003907</item>
+        <item name="colorPrimaryContainer">#4EA24C</item>
+        <item name="colorOnPrimaryContainer">#001902</item>
+        <item name="colorSecondaryContainer">#31502E</item>
+        <item name="colorOnSecondaryContainer">#9EC296</item>
+        <item name="colorSecondary">#84DA7C</item>
     </style>
-    <style name="ThemeOverlay.NexPic.Rose" parent="">
-        <item name="colorPrimary">#FFB1C8</item>
-        <item name="colorOnPrimary">#5E1133</item>
-        <item name="colorPrimaryContainer">#7B2949</item>
-        <item name="colorOnPrimaryContainer">#FFD9E2</item>
-        <item name="colorSecondaryContainer">#5B3F46</item>
-        <item name="colorOnSecondaryContainer">#FFD9E2</item>
-        <item name="colorSecondary">#FFB1C8</item>
+    <style name="ThemeOverlay.NexPic.Lime" parent="">
+        <item name="colorPrimary">#AAD630</item>
+        <item name="colorOnPrimary">#273500</item>
+        <item name="colorPrimaryContainer">#8DB600</item>
+        <item name="colorOnPrimaryContainer">#324300</item>
+        <item name="colorSecondaryContainer">#3C4D0B</item>
+        <item name="colorOnSecondaryContainer">#A8BE71</item>
+        <item name="colorSecondary">#AAD630</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Yellow" parent="">
+        <item name="colorPrimary">#FFE190</item>
+        <item name="colorOnPrimary">#3D2F00</item>
+        <item name="colorPrimaryContainer">#F2C200</item>
+        <item name="colorOnPrimaryContainer">#665100</item>
+        <item name="colorSecondaryContainer">#564507</item>
+        <item name="colorOnSecondaryContainer">#CCB36D</item>
+        <item name="colorSecondary">#FFE190</item>
     </style>
     <style name="ThemeOverlay.NexPic.Orange" parent="">
-        <item name="colorPrimary">#FFB870</item>
-        <item name="colorOnPrimary">#4A2800</item>
-        <item name="colorPrimaryContainer">#693C00</item>
-        <item name="colorOnPrimaryContainer">#FFDCBE</item>
-        <item name="colorSecondaryContainer">#5B4331</item>
-        <item name="colorOnSecondaryContainer">#FADEC3</item>
-        <item name="colorSecondary">#FFB870</item>
+        <item name="colorPrimary">#FFB77D</item>
+        <item name="colorOnPrimary">#4D2600</item>
+        <item name="colorPrimaryContainer">#F08A24</item>
+        <item name="colorOnPrimaryContainer">#5B2E00</item>
+        <item name="colorSecondaryContainer">#693F1A</item>
+        <item name="colorOnSecondaryContainer">#E7AC7E</item>
+        <item name="colorSecondary">#FFB77D</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Red" parent="">
+        <item name="colorPrimary">#FFB3AE</item>
+        <item name="colorOnPrimary">#68000C</item>
+        <item name="colorPrimaryContainer">#F85B58</item>
+        <item name="colorOnPrimaryContainer">#390003</item>
+        <item name="colorSecondaryContainer">#782F2D</item>
+        <item name="colorOnSecondaryContainer">#FE9A94</item>
+        <item name="colorSecondary">#FFB3AE</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Rose" parent="">
+        <item name="colorPrimary">#FFB1C4</item>
+        <item name="colorOnPrimary">#65002F</item>
+        <item name="colorPrimaryContainer">#E9638E</item>
+        <item name="colorOnPrimaryContainer">#370016</item>
+        <item name="colorSecondaryContainer">#6F3848</item>
+        <item name="colorOnSecondaryContainer">#EDA4B6</item>
+        <item name="colorSecondary">#FFB1C4</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Magenta" parent="">
+        <item name="colorPrimary">#FFB1C2</item>
+        <item name="colorOnPrimary">#66002B</item>
+        <item name="colorPrimaryContainer">#C2185B</item>
+        <item name="colorOnPrimaryContainer">#FFD9DF</item>
+        <item name="colorSecondaryContainer">#7E2642</item>
+        <item name="colorOnSecondaryContainer">#FF96AF</item>
+        <item name="colorSecondary">#FFB1C2</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Purple" parent="">
+        <item name="colorPrimary">#D3BBFF</item>
+        <item name="colorOnPrimary">#3F008D</item>
+        <item name="colorPrimaryContainer">#7F4FD8</item>
+        <item name="colorOnPrimaryContainer">#F5EBFF</item>
+        <item name="colorSecondaryContainer">#513F75</item>
+        <item name="colorOnSecondaryContainer">#C4AEED</item>
+        <item name="colorSecondary">#D3BBFF</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Indigo" parent="">
+        <item name="colorPrimary">#C4C0FF</item>
+        <item name="colorOnPrimary">#22079F</item>
+        <item name="colorPrimaryContainer">#4F46C8</item>
+        <item name="colorOnPrimaryContainer">#D0CDFF</item>
+        <item name="colorSecondaryContainer">#434172</item>
+        <item name="colorOnSecondaryContainer">#B3AFE8</item>
+        <item name="colorSecondary">#C4C0FF</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Brown" parent="">
+        <item name="colorPrimary">#E4BEB2</item>
+        <item name="colorOnPrimary">#422B22</item>
+        <item name="colorPrimaryContainer">#8D6E63</item>
+        <item name="colorOnPrimaryContainer">#FFFCFF</item>
+        <item name="colorSecondaryContainer">#52443F</item>
+        <item name="colorOnSecondaryContainer">#C4B1AB</item>
+        <item name="colorSecondary">#E4BEB2</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Gray" parent="">
+        <item name="colorPrimary">#BEC8D3</item>
+        <item name="colorOnPrimary">#28313A</item>
+        <item name="colorPrimaryContainer">#88929C</item>
+        <item name="colorOnPrimaryContainer">#101921</item>
+        <item name="colorSecondaryContainer">#46494D</item>
+        <item name="colorOnSecondaryContainer">#B6B8BD</item>
+        <item name="colorSecondary">#BEC8D3</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Slate" parent="">
+        <item name="colorPrimary">#B9C7DF</item>
+        <item name="colorOnPrimary">#233144</item>
+        <item name="colorPrimaryContainer">#475569</item>
+        <item name="colorOnPrimaryContainer">#BBCAE1</item>
+        <item name="colorSecondaryContainer">#424750</item>
+        <item name="colorOnSecondaryContainer">#B1B5BF</item>
+        <item name="colorSecondary">#B9C7DF</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Black" parent="">
+        <item name="colorPrimary">#BDC7D9</item>
+        <item name="colorOnPrimary">#27313F</item>
+        <item name="colorPrimaryContainer">#1F2937</item>
+        <item name="colorOnPrimaryContainer">#8690A1</item>
+        <item name="colorSecondaryContainer">#43474E</item>
+        <item name="colorOnSecondaryContainer">#B2B5BD</item>
+        <item name="colorSecondary">#BDC7D9</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Pink" parent="">
+        <item name="colorPrimary">#FFBED2</item>
+        <item name="colorOnPrimary">#571A33</item>
+        <item name="colorPrimaryContainer">#F29BB8</item>
+        <item name="colorOnPrimaryContainer">#723049</item>
+        <item name="colorSecondaryContainer">#5E3D48</item>
+        <item name="colorOnSecondaryContainer">#D6AAB6</item>
+        <item name="colorSecondary">#FFBED2</item>
     </style>
 </resources>
