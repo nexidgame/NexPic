@@ -81,37 +81,60 @@ abstract class BaseActivity : AppCompatActivity() {
         if (hideNav) c.hide(nav) else c.show(nav)
     }
 
+    private fun accentStyle(key: String): Int = when (key) {
+        "navy" -> R.style.ThemeOverlay_NexPic_Navy
+        "sky" -> R.style.ThemeOverlay_NexPic_Sky
+        "teal" -> R.style.ThemeOverlay_NexPic_Teal
+        "green" -> R.style.ThemeOverlay_NexPic_Green
+        "lime" -> R.style.ThemeOverlay_NexPic_Lime
+        "yellow" -> R.style.ThemeOverlay_NexPic_Yellow
+        "orange" -> R.style.ThemeOverlay_NexPic_Orange
+        "red" -> R.style.ThemeOverlay_NexPic_Red
+        "rose" -> R.style.ThemeOverlay_NexPic_Rose
+        "magenta" -> R.style.ThemeOverlay_NexPic_Magenta
+        "purple" -> R.style.ThemeOverlay_NexPic_Purple
+        "indigo" -> R.style.ThemeOverlay_NexPic_Indigo
+        "brown" -> R.style.ThemeOverlay_NexPic_Brown
+        "gray" -> R.style.ThemeOverlay_NexPic_Gray
+        "slate" -> R.style.ThemeOverlay_NexPic_Slate
+        "black" -> R.style.ThemeOverlay_NexPic_Black
+        "pink" -> R.style.ThemeOverlay_NexPic_Pink
+        else -> R.style.ThemeOverlay_NexPic_Blue
+    }
+
+    private fun surfaceStyle(key: String): Int = when (key) {
+        "navy" -> R.style.ThemeOverlay_NexPic_Surface_Navy
+        "sky" -> R.style.ThemeOverlay_NexPic_Surface_Sky
+        "teal" -> R.style.ThemeOverlay_NexPic_Surface_Teal
+        "green" -> R.style.ThemeOverlay_NexPic_Surface_Green
+        "lime" -> R.style.ThemeOverlay_NexPic_Surface_Lime
+        "yellow" -> R.style.ThemeOverlay_NexPic_Surface_Yellow
+        "orange" -> R.style.ThemeOverlay_NexPic_Surface_Orange
+        "red" -> R.style.ThemeOverlay_NexPic_Surface_Red
+        "rose" -> R.style.ThemeOverlay_NexPic_Surface_Rose
+        "magenta" -> R.style.ThemeOverlay_NexPic_Surface_Magenta
+        "purple" -> R.style.ThemeOverlay_NexPic_Surface_Purple
+        "indigo" -> R.style.ThemeOverlay_NexPic_Surface_Indigo
+        "brown" -> R.style.ThemeOverlay_NexPic_Surface_Brown
+        "gray" -> R.style.ThemeOverlay_NexPic_Surface_Gray
+        "slate" -> R.style.ThemeOverlay_NexPic_Surface_Slate
+        "black" -> R.style.ThemeOverlay_NexPic_Surface_Black
+        "pink" -> R.style.ThemeOverlay_NexPic_Surface_Pink
+        else -> R.style.ThemeOverlay_NexPic_Surface_Blue
+    }
+
     private fun applyNexTheme() {
         if (Prefs.themeMode == "blue") {
-            theme.applyStyle(R.style.ThemeOverlay_NexPic_Blue, true)
-            theme.applyStyle(R.style.ThemeOverlay_NexPic_BlueMode, true)
+            // Tema = Warna: latar/permukaan mengikuti warna tema; aksen ikut warna tema atau palet pilihan sendiri
+            val accent = if (Prefs.paletteFollow) Prefs.themeColor else Prefs.palette
+            theme.applyStyle(accentStyle(accent), true)
+            theme.applyStyle(surfaceStyle(Prefs.themeColor), true)
             return
         }
         if (Prefs.dynamic && DynamicColors.isDynamicColorAvailable()) {
             DynamicColors.applyToActivityIfAvailable(this)
         } else {
-            theme.applyStyle(
-                when (Prefs.palette) {
-                    "navy" -> R.style.ThemeOverlay_NexPic_Navy
-                    "sky" -> R.style.ThemeOverlay_NexPic_Sky
-                    "teal" -> R.style.ThemeOverlay_NexPic_Teal
-                    "green" -> R.style.ThemeOverlay_NexPic_Green
-                    "lime" -> R.style.ThemeOverlay_NexPic_Lime
-                    "yellow" -> R.style.ThemeOverlay_NexPic_Yellow
-                    "orange" -> R.style.ThemeOverlay_NexPic_Orange
-                    "red" -> R.style.ThemeOverlay_NexPic_Red
-                    "rose" -> R.style.ThemeOverlay_NexPic_Rose
-                    "magenta" -> R.style.ThemeOverlay_NexPic_Magenta
-                    "purple" -> R.style.ThemeOverlay_NexPic_Purple
-                    "indigo" -> R.style.ThemeOverlay_NexPic_Indigo
-                    "brown" -> R.style.ThemeOverlay_NexPic_Brown
-                    "gray" -> R.style.ThemeOverlay_NexPic_Gray
-                    "slate" -> R.style.ThemeOverlay_NexPic_Slate
-                    "black" -> R.style.ThemeOverlay_NexPic_Black
-                    "pink" -> R.style.ThemeOverlay_NexPic_Pink
-                    else -> R.style.ThemeOverlay_NexPic_Blue
-                }, true
-            )
+            theme.applyStyle(accentStyle(Prefs.palette), true)
         }
         val night = when (Prefs.themeMode) {
             "dark" -> true
@@ -124,10 +147,7 @@ abstract class BaseActivity : AppCompatActivity() {
     /** Bilah atas melayang di atas daftar; daftar diberi padding setinggi bilah + inset sistem/cutout. */
     protected fun setupBars(appBar: View, list: View) {
         val blue = Prefs.themeMode == "blue"
-        val surface = MaterialColors.getColor(
-            appBar,
-            if (blue) com.google.android.material.R.attr.colorPrimary else com.google.android.material.R.attr.colorSurface
-        )
+        val surface = if (blue) themeBarColor() else MaterialColors.getColor(appBar, com.google.android.material.R.attr.colorSurface)
         appBar.setBackgroundColor(if (Prefs.translucent) ColorUtils.setAlphaComponent(surface, 0xCC) else surface)
         if (blue) (appBar as? ViewGroup)?.let { g ->
             val tb = (0 until g.childCount).map { g.getChildAt(it) }.filterIsInstance<MaterialToolbar>().firstOrNull()
@@ -147,15 +167,25 @@ abstract class BaseActivity : AppCompatActivity() {
         appBar.addOnLayoutChangeListener { _, _, t, _, b, _, ot, _, ob -> if (b - t != ob - ot) apply() }
     }
 
-    /** Hanya tema Biru: judul & ikon bilah atas putih di atas latar biru. */
+    /** Warna bilah atas pada Tema = Warna: persis warna tema yang dipilih di kotak warna. */
+    private fun themeBarColor(): Int {
+        val keys = resources.getStringArray(R.array.palette_values)
+        val colors = resources.getStringArray(R.array.palette_colors)
+        val i = keys.indexOf(Prefs.themeColor).let { if (it < 0) 0 else it }
+        return Color.parseColor(colors[i])
+    }
+
+    /** Tema = Warna: judul & ikon bilah atas putih, atau gelap bila warna temanya terang (kuning, lime, pink muda). */
     protected fun tintBar(t: MaterialToolbar) {
         if (Prefs.themeMode != "blue") return
-        val white = ColorStateList.valueOf(Color.WHITE)
-        t.setTitleTextColor(Color.WHITE)
-        t.setNavigationIconTint(Color.WHITE)
-        t.menu.forEach { MenuItemCompat.setIconTintList(it, white) }
-        t.overflowIcon?.mutate()?.setTint(Color.WHITE)
-        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
+        val light = ColorUtils.calculateLuminance(themeBarColor()) > 0.45
+        val ink = if (light) 0xFF1A1A1A.toInt() else Color.WHITE
+        val tint = ColorStateList.valueOf(ink)
+        t.setTitleTextColor(ink)
+        t.setNavigationIconTint(ink)
+        t.menu.forEach { MenuItemCompat.setIconTintList(it, tint) }
+        t.overflowIcon?.mutate()?.setTint(ink)
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = light
     }
 
     protected fun toast(@StringRes r: Int) = Toast.makeText(this, r, Toast.LENGTH_SHORT).show()

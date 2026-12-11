@@ -27,6 +27,7 @@ class PalettePreference(context: Context, attrs: AttributeSet?) : Preference(con
         super.onBindViewHolder(holder)
         val grid = holder.findViewById(R.id.palette_grid) as? GridLayout ?: return
         grid.removeAllViews()
+        grid.alpha = if (isEnabled) 1f else 0.4f
         val res = context.resources
         val keys = res.getStringArray(R.array.palette_values)
         val names = res.getStringArray(R.array.palette_entries)
@@ -57,7 +58,7 @@ class PalettePreference(context: Context, attrs: AttributeSet?) : Preference(con
                 cell.addView(check, FrameLayout.LayoutParams(size * 6 / 10, size * 6 / 10, Gravity.CENTER))
             }
             cell.setOnClickListener {
-                if (!selected && callChangeListener(key)) {
+                if (isEnabled && !selected && callChangeListener(key)) {
                     persistString(key)
                     notifyChanged()
                 }
