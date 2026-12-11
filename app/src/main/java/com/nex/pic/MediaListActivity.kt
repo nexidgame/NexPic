@@ -40,10 +40,10 @@ class MediaListActivity : BaseActivity() {
 
     private val hasBucket get() = bucket != NO_BUCKET
     private val dateFmt by lazy { SimpleDateFormat("d MMM yyyy h.mm a", Locale.getDefault()) }
-    private val asList get() = Prefs.mediaView(!hasBucket) == "list"
+    private val asList get() = Prefs.mediaViewFor(sortKey) == "list"
 
-    /** Album: urutan disimpan per folder. Momen: satu urutan bersama untuk semua bulan. */
-    private val sortKey get() = if (hasBucket) "b$bucket" else "moments"
+    /** Kunci pengaturan per tempat: album "b<id folder>", momen "m<awal bulan>" (urutan dan Grid/Daftar disimpan terpisah). */
+    private val sortKey get() = if (hasBucket) "b$bucket" else "m$from"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -185,8 +185,8 @@ class MediaListActivity : BaseActivity() {
             R.id.action_slideshow -> openViewer(0, true)
             R.id.action_view_mode -> viewModePopup(
                 listOf("grid" to R.string.view_grid, "list" to R.string.view_list),
-                Prefs.mediaView(!hasBucket), false,
-                { Prefs.setMediaView(!hasBucket, it) }
+                Prefs.mediaViewFor(sortKey), false,
+                { Prefs.setMediaViewFor(sortKey, it) }
             ) {
                 setupGrid()
                 adapter.tiles = tilesOf(items)

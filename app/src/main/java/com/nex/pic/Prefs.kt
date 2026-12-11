@@ -42,11 +42,9 @@ object Prefs {
         get() = sp.getString("moment_view", "grid") ?: "grid"
         set(v) = sp.edit().putString("moment_view", v).apply()
 
-    /** Mode tampilan isi album / isi momen: grid | list (terpisah untuk album dan momen). */
-    fun mediaView(moment: Boolean): String =
-        sp.getString(if (moment) "moment_media_view" else "album_media_view", "grid") ?: "grid"
-    fun setMediaView(moment: Boolean, v: String) =
-        sp.edit().putString(if (moment) "moment_media_view" else "album_media_view", v).apply()
+    /** Mode tampilan isi album / isi momen: grid | list, disimpan per folder ("b<id>") dan per bulan ("m<awalBulan>"). */
+    fun mediaViewFor(key: String): String = sp.getString("view_$key", null) ?: "grid"
+    fun setMediaViewFor(key: String, v: String) = sp.edit().putString("view_$key", v).apply()
 
     /** Penjelajah: daftar album tampil sebagai penjelajah folder penyimpanan. */
     var albumExplorer: Boolean
