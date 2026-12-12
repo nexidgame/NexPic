@@ -162,4 +162,58 @@
         <item name="colorOnSecondaryContainer">#D6AAB6</item>
         <item name="colorSecondary">#FFBED2</item>
     </style>
+    <style name="ThemeOverlay.NexPic.Turquoise" parent="">
+        <item name="colorPrimary">#66D6E7</item>
+        <item name="colorOnPrimary">#00363D</item>
+        <item name="colorPrimaryContainer">#1B9FAF</item>
+        <item name="colorOnPrimaryContainer">#00262B</item>
+        <item name="colorSecondaryContainer">#284F55</item>
+        <item name="colorOnSecondaryContainer">#98BFC6</item>
+        <item name="colorSecondary">#66D6E7</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Emerald" parent="">
+        <item name="colorPrimary">#73DB9E</item>
+        <item name="colorOnPrimary">#00391F</item>
+        <item name="colorPrimaryContainer">#39A36C</item>
+        <item name="colorOnPrimaryContainer">#00180A</item>
+        <item name="colorSecondaryContainer">#2C503A</item>
+        <item name="colorOnSecondaryContainer">#9AC2A5</item>
+        <item name="colorSecondary">#73DB9E</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Amber" parent="">
+        <item name="colorPrimary">#FFC880</item>
+        <item name="colorOnPrimary">#452B00</item>
+        <item name="colorPrimaryContainer">#F5A623</item>
+        <item name="colorOnPrimaryContainer">#644000</item>
+        <item name="colorSecondaryContainer">#5F4112</item>
+        <item name="colorOnSecondaryContainer">#D9AE75</item>
+        <item name="colorSecondary">#FFC880</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Ruby" parent="">
+        <item name="colorPrimary">#FFB2BC</item>
+        <item name="colorOnPrimary">#670023</item>
+        <item name="colorPrimaryContainer">#B71C4A</item>
+        <item name="colorOnPrimaryContainer">#FFCDD2</item>
+        <item name="colorSecondaryContainer">#7E2D3E</item>
+        <item name="colorOnSecondaryContainer">#FF9CAB</item>
+        <item name="colorSecondary">#FFB2BC</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Amethyst" parent="">
+        <item name="colorPrimary">#ECB2FF</item>
+        <item name="colorOnPrimary">#520071</item>
+        <item name="colorPrimaryContainer">#8E44AD</item>
+        <item name="colorOnPrimaryContainer">#F8D8FF</item>
+        <item name="colorSecondaryContainer">#5C3E66</item>
+        <item name="colorOnSecondaryContainer">#D1ACDB</item>
+        <item name="colorSecondary">#ECB2FF</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Petrol" parent="">
+        <item name="colorPrimary">#8AD0EF</item>
+        <item name="colorOnPrimary">#003546</item>
+        <item name="colorPrimaryContainer">#1F6F8B</item>
+        <item name="colorOnPrimaryContainer">#C6ECFF</item>
+        <item name="colorSecondaryContainer">#344C58</item>
+        <item name="colorOnSecondaryContainer">#A2BCCA</item>
+        <item name="colorSecondary">#8AD0EF</item>
+    </style>
 </resources>

@@ -234,4 +234,82 @@
         <item name="colorSurfaceContainerHigh">#FFD8EC</item>
         <item name="colorSurfaceContainerHighest">#FFD0E9</item>
     </style>
+    <style name="ThemeOverlay.NexPic.Surface.Turquoise" parent="">
+        <item name="colorSurface">#EAF9FF</item>
+        <item name="android:colorBackground">#EAF9FF</item>
+        <item name="colorOnSurface">#00343F</item>
+        <item name="colorSurfaceVariant">#9EE8FF</item>
+        <item name="colorOnSurfaceVariant">#2D6271</item>
+        <item name="colorOutline">#4A7E8E</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
+        <item name="colorSurfaceContainerLow">#DAF5FF</item>
+        <item name="colorSurfaceContainer">#C2EFFF</item>
+        <item name="colorSurfaceContainerHigh">#B1ECFF</item>
+        <item name="colorSurfaceContainerHighest">#9EE8FF</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Surface.Emerald" parent="">
+        <item name="colorSurface">#DAFFEC</item>
+        <item name="android:colorBackground">#DAFFEC</item>
+        <item name="colorOnSurface">#003626</item>
+        <item name="colorSurfaceVariant">#A0ECCC</item>
+        <item name="colorOnSurfaceVariant">#326551</item>
+        <item name="colorOutline">#4E816C</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
+        <item name="colorSurfaceContainerLow">#C1FEE2</item>
+        <item name="colorSurfaceContainer">#B5F6D9</item>
+        <item name="colorSurfaceContainerHigh">#ABF1D2</item>
+        <item name="colorSurfaceContainerHighest">#A0ECCC</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Surface.Amber" parent="">
+        <item name="colorSurface">#FFF5E9</item>
+        <item name="android:colorBackground">#FFF5E9</item>
+        <item name="colorOnSurface">#3E2B00</item>
+        <item name="colorSurfaceVariant">#FFD78E</item>
+        <item name="colorOnSurfaceVariant">#715722</item>
+        <item name="colorOutline">#8F733B</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
+        <item name="colorSurfaceContainerLow">#FFEFD6</item>
+        <item name="colorSurfaceContainer">#FFE5B9</item>
+        <item name="colorSurfaceContainerHigh">#FFDEA4</item>
+        <item name="colorSurfaceContainerHighest">#FFD78E</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Surface.Ruby" parent="">
+        <item name="colorSurface">#FFF4F5</item>
+        <item name="android:colorBackground">#FFF4F5</item>
+        <item name="colorOnSurface">#4A2133</item>
+        <item name="colorSurfaceVariant">#FFD1E0</item>
+        <item name="colorOnSurfaceVariant">#7E4D60</item>
+        <item name="colorOutline">#9D677C</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
+        <item name="colorSurfaceContainerLow">#FFECF1</item>
+        <item name="colorSurfaceContainer">#FFE0E9</item>
+        <item name="colorSurfaceContainerHigh">#FFD9E5</item>
+        <item name="colorSurfaceContainerHighest">#FFD1E0</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Surface.Amethyst" parent="">
+        <item name="colorSurface">#FFF3FA</item>
+        <item name="android:colorBackground">#FFF3FA</item>
+        <item name="colorOnSurface">#422343</item>
+        <item name="colorSurfaceVariant">#FFCDFB</item>
+        <item name="colorOnSurfaceVariant">#735072</item>
+        <item name="colorOutline">#916A8F</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
+        <item name="colorSurfaceContainerLow">#FFEBFA</item>
+        <item name="colorSurfaceContainer">#FFDFFA</item>
+        <item name="colorSurfaceContainerHigh">#FFD6FA</item>
+        <item name="colorSurfaceContainerHighest">#FFCDFB</item>
+    </style>
+    <style name="ThemeOverlay.NexPic.Surface.Petrol" parent="">
+        <item name="colorSurface">#F0F7FF</item>
+        <item name="android:colorBackground">#F0F7FF</item>
+        <item name="colorOnSurface">#003249</item>
+        <item name="colorSurfaceVariant">#BAE2FF</item>
+        <item name="colorOnSurfaceVariant">#376079</item>
+        <item name="colorOutline">#537C96</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
+        <item name="colorSurfaceContainerLow">#E4F3FF</item>
+        <item name="colorSurfaceContainer">#D3EBFF</item>
+        <item name="colorSurfaceContainerHigh">#C6E7FF</item>
+        <item name="colorSurfaceContainerHighest">#BAE2FF</item>
+    </style>
 </resources>

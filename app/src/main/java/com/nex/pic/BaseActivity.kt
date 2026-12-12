@@ -99,6 +99,12 @@ abstract class BaseActivity : AppCompatActivity() {
         "slate" -> R.style.ThemeOverlay_NexPic_Slate
         "black" -> R.style.ThemeOverlay_NexPic_Black
         "pink" -> R.style.ThemeOverlay_NexPic_Pink
+        "turquoise" -> R.style.ThemeOverlay_NexPic_Turquoise
+        "emerald" -> R.style.ThemeOverlay_NexPic_Emerald
+        "amber" -> R.style.ThemeOverlay_NexPic_Amber
+        "ruby" -> R.style.ThemeOverlay_NexPic_Ruby
+        "amethyst" -> R.style.ThemeOverlay_NexPic_Amethyst
+        "petrol" -> R.style.ThemeOverlay_NexPic_Petrol
         else -> R.style.ThemeOverlay_NexPic_Blue
     }
 
@@ -120,6 +126,12 @@ abstract class BaseActivity : AppCompatActivity() {
         "slate" -> R.style.ThemeOverlay_NexPic_Surface_Slate
         "black" -> R.style.ThemeOverlay_NexPic_Surface_Black
         "pink" -> R.style.ThemeOverlay_NexPic_Surface_Pink
+        "turquoise" -> R.style.ThemeOverlay_NexPic_Surface_Turquoise
+        "emerald" -> R.style.ThemeOverlay_NexPic_Surface_Emerald
+        "amber" -> R.style.ThemeOverlay_NexPic_Surface_Amber
+        "ruby" -> R.style.ThemeOverlay_NexPic_Surface_Ruby
+        "amethyst" -> R.style.ThemeOverlay_NexPic_Surface_Amethyst
+        "petrol" -> R.style.ThemeOverlay_NexPic_Surface_Petrol
         else -> R.style.ThemeOverlay_NexPic_Surface_Blue
     }
 
