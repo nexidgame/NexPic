@@ -216,7 +216,7 @@ abstract class BaseActivity : AppCompatActivity() {
                     if (theme.resolveAttribute(android.R.attr.actionBarSize, tv, true)) {
                         v.minHeight = android.util.TypedValue.complexToDimensionPixelSize(tv.data, resources.displayMetrics)
                     }
-                    v.setPadding((4 * dp).toInt(), 0, (18 * dp).toInt(), 0)
+                    v.setPadding((4 * dp).toInt(), 0, (12 * dp).toInt(), 0)
                 } else {
                     v.background = null
                     v.minHeight = 0
