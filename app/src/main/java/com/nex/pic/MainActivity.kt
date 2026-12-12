@@ -267,7 +267,6 @@ class MainActivity : BaseActivity() {
             val hidden = Prefs.hiddenIds
             val ms = MediaRepo.moments(if (Prefs.showHidden) all else all.filter { it.bucketId !in hidden })
             momentMap = ms.associateBy { it.from }
-            selected = selected.filter { it in momentMap }.toSet()
             val asList = Prefs.momentView == "list"
             tiles = ms.map { Tile(it.from, it.label, if (asList) null else it.count.toString(), it.cover) }
         }
@@ -494,19 +493,13 @@ class MainActivity : BaseActivity() {
         renderToolbar()
     }
 
-    // kunci yang bisa dipilih: album (di Penjelajah hanya folder bermedia) atau momen
-    private fun selectableKeys(): Set<Long> = if (mode == 0) albumList.map { it.id }.toSet() else momentMap.keys
+    // kunci yang bisa dipilih: album (di Penjelajah hanya folder bermedia)
+    private fun selectableKeys(): Set<Long> = albumList.map { it.id }.toSet()
 
-    private fun canSelect(t: Tile): Boolean = if (explorer) explorerMap[t.key]?.bucketId != null else true
+    // daftar Momen tidak bisa dipilih; hanya album dan folder bermedia di Penjelajah
+    private fun canSelect(t: Tile): Boolean = mode == 0 && (if (explorer) explorerMap[t.key]?.bucketId != null else true)
 
-    // isi semua momen yang dipilih (foto/video bulan itu), untuk Hapus
-    private fun selectedItems(): List<MediaItem> {
-        if (mode == 0) return all.filter { it.bucketId in selected }
-        val hidden = Prefs.hiddenIds
-        val src = if (Prefs.showHidden) all else all.filter { it.bucketId !in hidden }
-        val ranges = selected.mapNotNull { momentMap[it] }
-        return src.filter { m -> ranges.any { m.dateTaken >= it.from && m.dateTaken < it.to } }
-    }
+    private fun selectedItems(): List<MediaItem> = all.filter { it.bucketId in selected }
 
     private fun selectAll() {
         selected = selectableKeys()
