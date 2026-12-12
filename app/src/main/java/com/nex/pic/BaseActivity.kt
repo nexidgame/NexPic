@@ -190,22 +190,39 @@ abstract class BaseActivity : AppCompatActivity() {
 
     // ketuk judul toolbar (mis. "3/26") saat mode pilih: pilih semua / batalkan semua; action null = nonaktif
     protected fun setTitleTap(t: MaterialToolbar, action: (() -> Unit)?) {
+        val dp = resources.displayMetrics.density
         for (i in 0 until t.childCount) {
             val v = t.getChildAt(i)
             if (v is TextView) {
                 v.setOnClickListener(if (action != null) View.OnClickListener { action() } else null)
                 v.isClickable = action != null
-                // efek sorot saat angka diketuk (seperti QuickPic)
-                val tv = android.util.TypedValue()
-                theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)
-                v.setBackgroundResource(if (action != null) tv.resourceId else 0)
-                val pad = if (action != null) (8 * resources.displayMetrics.density).toInt() else 0
-                v.setPadding(pad, 0, pad, 0)
-                // segitiga kecil di sudut kanan bawah angka sebagai penanda bisa diketuk
-                val tri = if (action != null) androidx.core.content.ContextCompat.getDrawable(this, R.drawable.ic_title_corner)?.mutate() else null
-                tri?.setTint(v.currentTextColor)
-                v.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, tri, null)
-                v.compoundDrawablePadding = 0
+                if (action != null) {
+                    // area ketuk setinggi toolbar, efek sorot, dan segitiga di sudut kanan bawah (seperti QuickPic)
+                    val tv = android.util.TypedValue()
+                    theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)
+                    val ripple = androidx.core.content.ContextCompat.getDrawable(this, tv.resourceId)?.mutate()
+                    val tri = androidx.core.content.ContextCompat.getDrawable(this, R.drawable.ic_title_corner)?.mutate()
+                    tri?.setTint(v.currentTextColor)
+                    val ds = listOfNotNull(ripple, tri).toTypedArray()
+                    val layers = android.graphics.drawable.LayerDrawable(ds)
+                    if (tri != null) {
+                        val idx = ds.size - 1
+                        val sz = (12 * dp).toInt()
+                        layers.setLayerSize(idx, sz, sz)
+                        layers.setLayerGravity(idx, android.view.Gravity.BOTTOM or android.view.Gravity.END)
+                    }
+                    v.background = layers
+                    v.gravity = android.view.Gravity.CENTER_VERTICAL
+                    if (theme.resolveAttribute(android.R.attr.actionBarSize, tv, true)) {
+                        v.minHeight = android.util.TypedValue.complexToDimensionPixelSize(tv.data, resources.displayMetrics)
+                    }
+                    v.setPadding((4 * dp).toInt(), 0, (18 * dp).toInt(), 0)
+                } else {
+                    v.background = null
+                    v.minHeight = 0
+                    v.gravity = android.view.Gravity.START or android.view.Gravity.TOP
+                    v.setPadding(0, 0, 0, 0)
+                }
             }
         }
     }
