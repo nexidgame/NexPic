@@ -189,6 +189,7 @@ abstract class BaseActivity : AppCompatActivity() {
     }
 
     protected fun toast(@StringRes r: Int) = Toast.makeText(this, r, Toast.LENGTH_SHORT).show()
+    protected fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
 
     /**
      * Buka video di aplikasi lain (mis. MX Player, VLC) lewat daftar bawaan Android; di daftar itu

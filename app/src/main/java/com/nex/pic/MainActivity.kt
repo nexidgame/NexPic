@@ -79,6 +79,9 @@ class MainActivity : BaseActivity() {
             when (item.itemId) {
                 R.id.nav_albums -> switchMode(0)
                 R.id.nav_moments -> switchMode(1)
+                R.id.nav_favorites ->
+                    if (Prefs.favoriteIds.isEmpty()) toast(R.string.favorite_empty)
+                    else MediaListActivity.start(this, title = getString(R.string.favorites), favorites = true)
                 R.id.nav_camera -> try {
                     startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
                 } catch (e: Exception) {

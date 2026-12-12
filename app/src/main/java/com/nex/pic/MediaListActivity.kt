@@ -19,10 +19,11 @@ import kotlin.math.max
 class MediaListActivity : BaseActivity() {
 
     companion object {
-        fun start(c: Context, bucket: Long = NO_BUCKET, from: Long = 0L, to: Long = Long.MAX_VALUE, title: String = "") {
+        fun start(c: Context, bucket: Long = NO_BUCKET, from: Long = 0L, to: Long = Long.MAX_VALUE, title: String = "", favorites: Boolean = false) {
             c.startActivity(
                 Intent(c, MediaListActivity::class.java)
                     .putExtra("bucket", bucket).putExtra("from", from).putExtra("to", to).putExtra("title", title)
+                    .putExtra("fav", favorites)
             )
         }
     }
@@ -37,13 +38,14 @@ class MediaListActivity : BaseActivity() {
     private var from = 0L
     private var to = Long.MAX_VALUE
     private var title = ""
+    private var fav = false
 
     private val hasBucket get() = bucket != NO_BUCKET
     private val dateFmt by lazy { SimpleDateFormat("d MMM yyyy h.mm a", Locale.getDefault()) }
     private val asList get() = Prefs.mediaViewFor(sortKey) == "list"
 
     /** Kunci pengaturan per tempat: album "b<id folder>", momen "m<awal bulan>" (urutan dan Grid/Daftar disimpan terpisah). */
-    private val sortKey get() = if (hasBucket) "b$bucket" else "m$from"
+    private val sortKey get() = if (fav) "favorites" else if (hasBucket) "b$bucket" else "m$from"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,6 +56,7 @@ class MediaListActivity : BaseActivity() {
         from = intent.getLongExtra("from", 0L)
         to = intent.getLongExtra("to", Long.MAX_VALUE)
         title = intent.getStringExtra("title") ?: ""
+        fav = intent.getBooleanExtra("fav", false)
 
         adapter = TileAdapter(
             onClick = { pos, t -> if (selected.isNotEmpty()) toggle(t.key) else openViewer(pos, false) },
@@ -102,9 +105,8 @@ class MediaListActivity : BaseActivity() {
 
     private fun load() {
         exec.execute {
-            val l = MediaRepo.sortMedia(
-                MediaRepo.load(this, if (hasBucket) bucket else null, from, to), Prefs.sortFor(sortKey)
-            )
+            val src = MediaRepo.load(this, if (hasBucket) bucket else null, from, to)
+            val l = MediaRepo.sortMedia(if (fav) src.filter { it.id in Prefs.favoriteIds } else src, Prefs.sortFor(sortKey))
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 if (l.isEmpty()) {
@@ -126,6 +128,9 @@ class MediaListActivity : BaseActivity() {
             b.toolbar.setNavigationIcon(R.drawable.ic_arrow_back)
             b.toolbar.title = getString(R.string.sel_fmt, selected.size, items.size)
             b.toolbar.inflateMenu(R.menu.menu_select)
+            // Favorit: di layar biasa tersedia "Favorit"; di layar Favorit tersedia "Hapus dari favorit"
+            b.toolbar.menu.findItem(R.id.action_favorite)?.isVisible = !fav
+            b.toolbar.menu.findItem(R.id.action_unfavorite)?.isVisible = fav
         } else {
             b.toolbar.setNavigationIcon(R.drawable.ic_arrow_back)
             b.toolbar.title = "$title (${items.size})"
@@ -159,7 +164,7 @@ class MediaListActivity : BaseActivity() {
             startActivity(Intent(this, VideoActivity::class.java).setData(m.uri).putExtra("name", m.name))
             return
         }
-        ViewerActivity.start(this, bucket, from, to, pos, autoplay, sortKey)
+        ViewerActivity.start(this, bucket, from, to, pos, autoplay, sortKey, fav)
     }
 
     private fun selectedItems() = items.filter { it.id in selected }
@@ -224,6 +229,18 @@ class MediaListActivity : BaseActivity() {
             R.id.action_move -> ops.transfer(selectedItems(), true) { afterOp() }
             R.id.action_copy -> ops.transfer(selectedItems(), false) { afterOp() }
             R.id.action_details -> ops.details(selectedItems())
+            R.id.action_favorite -> {
+                val ids = selected
+                Prefs.addFavorites(ids)
+                toast(getString(R.string.favorite_added_fmt, ids.size))
+                clearSel()
+            }
+            R.id.action_unfavorite -> {
+                val ids = selected
+                Prefs.removeFavorites(ids)
+                toast(getString(R.string.favorite_removed_fmt, ids.size))
+                afterOp()
+            }
             R.id.action_edit -> single()?.let { editItem(it) }
             R.id.action_set_as -> single()?.let { ops.setAs(it, b.toolbar) }
             R.id.action_show_map -> single()?.let { ops.locate(it) }

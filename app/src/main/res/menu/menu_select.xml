@@ -10,6 +10,8 @@
             <item android:id="@+id/rot_180" android:title="@string/rot_180" />
         </menu>
     </item>
+    <item android:id="@+id/action_favorite" android:title="@string/favorite_add" app:showAsAction="never" />
+    <item android:id="@+id/action_unfavorite" android:title="@string/favorite_remove" app:showAsAction="never" />
     <item android:id="@+id/action_edit" android:title="@string/edit_title" app:showAsAction="never" />
     <item android:id="@+id/action_set_as" android:title="@string/set_as" app:showAsAction="never" />
     <item android:id="@+id/action_move" android:title="@string/move_to" app:showAsAction="never" />

@@ -40,11 +40,11 @@ import kotlin.random.Random
 class ViewerActivity : BaseActivity() {
 
     companion object {
-        fun start(c: Context, bucket: Long, from: Long, to: Long, pos: Int, autoplay: Boolean, skey: String) {
+        fun start(c: Context, bucket: Long, from: Long, to: Long, pos: Int, autoplay: Boolean, skey: String, fav: Boolean = false) {
             c.startActivity(
                 Intent(c, ViewerActivity::class.java)
                     .putExtra("bucket", bucket).putExtra("from", from).putExtra("to", to)
-                    .putExtra("pos", pos).putExtra("autoplay", autoplay).putExtra("skey", skey)
+                    .putExtra("pos", pos).putExtra("autoplay", autoplay).putExtra("skey", skey).putExtra("fav", fav)
             )
         }
     }
@@ -121,11 +121,13 @@ class ViewerActivity : BaseActivity() {
         val from = intent.getLongExtra("from", 0L)
         val to = intent.getLongExtra("to", Long.MAX_VALUE)
         val skey = intent.getStringExtra("skey") ?: ""
+        val favOnly = intent.getBooleanExtra("fav", false)
         exec.execute {
             val l = if (ext != null) listOf(MediaRepo.fromUri(this, ext, intent.type))
-            else MediaRepo.sortMedia(
-                MediaRepo.load(this, if (bucket != NO_BUCKET) bucket else null, from, to), Prefs.sortFor(skey)
-            )
+            else {
+                val src = MediaRepo.load(this, if (bucket != NO_BUCKET) bucket else null, from, to)
+                MediaRepo.sortMedia(if (favOnly) src.filter { it.id in Prefs.favoriteIds } else src, Prefs.sortFor(skey))
+            }
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 // video dari aplikasi lain: langsung diputar di pemutar video, bukan ditampilkan sebagai foto

@@ -96,6 +96,12 @@ object Prefs {
     val excludedEntries: List<String> get() = getSet("excluded_buckets").toList().sorted()
     fun addHidden(id: Long, name: String) = sp.edit().putStringSet("hidden_buckets", getSet("hidden_buckets") + "$id|$name").apply()
     fun addExcluded(id: Long, name: String) = sp.edit().putStringSet("excluded_buckets", getSet("excluded_buckets") + "$id|$name").apply()
+    /** Favorit: kumpulan _ID MediaStore foto/video yang ditandai. */
+    val favoriteIds: Set<Long> get() = ids("favorite_ids")
+    fun addFavorites(keys: Set<Long>) =
+        sp.edit().putStringSet("favorite_ids", getSet("favorite_ids") + keys.map { it.toString() }).apply()
+    fun removeFavorites(keys: Set<Long>) =
+        sp.edit().putStringSet("favorite_ids", getSet("favorite_ids").filter { it.toLongOrNull() !in keys }.toSet()).apply()
     val pinnedIds: Set<Long> get() = ids("pinned_buckets")
     fun setPinned(keys: Set<Long>, pin: Boolean) {
         val cur = getSet("pinned_buckets").filter { e -> e.substringBefore('|').toLongOrNull() !in keys }.toSet()

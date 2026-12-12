@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Nex Pic</string>
+    <string name="favorites">Favorit</string>
+    <string name="favorite_add">Favorit</string>
+    <string name="favorite_remove">Hapus dari favorit</string>
+    <string name="favorite_added_fmt">%1$d ditambahkan ke Favorit</string>
+    <string name="favorite_removed_fmt">%1$d dihapus dari Favorit</string>
+    <string name="favorite_empty">Belum ada favorit</string>
     <string name="video_player">Pemutar video</string>
     <string name="editor_label">Sunting</string>
     <string name="video_only">Hanya untuk video</string>
