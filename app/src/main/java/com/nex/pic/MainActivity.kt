@@ -66,7 +66,16 @@ class MainActivity : BaseActivity() {
         setContentView(b.root)
         setupBars(b.appBar, b.list)
 
-        adapter = TileAdapter({ _, t -> if (mode == 0 && !Prefs.albumExplorer && selected.isNotEmpty()) toggle(t.key) else open(t) }, { _, t -> if (mode == 0 && !Prefs.albumExplorer) toggle(t.key) })
+        adapter = TileAdapter(
+            { _, t ->
+                when {
+                    selected.isEmpty() -> open(t)
+                    canSelect(t) -> toggle(t.key)
+                    else -> Unit
+                }
+            },
+            { _, t -> if (canSelect(t)) toggle(t.key) }
+        )
         b.list.adapter = adapter
         setupGrid()
         b.list.viewTreeObserver.addOnGlobalLayoutListener { fitCells() }
@@ -258,6 +267,7 @@ class MainActivity : BaseActivity() {
             val hidden = Prefs.hiddenIds
             val ms = MediaRepo.moments(if (Prefs.showHidden) all else all.filter { it.bucketId !in hidden })
             momentMap = ms.associateBy { it.from }
+            selected = selected.filter { it in momentMap }.toSet()
             val asList = Prefs.momentView == "list"
             tiles = ms.map { Tile(it.from, it.label, if (asList) null else it.count.toString(), it.cover) }
         }
@@ -266,7 +276,7 @@ class MainActivity : BaseActivity() {
             b.empty.visibility = View.GONE
             adapter.tiles = tiles
         }
-        adapter.selected = if (mode == 0) selected else emptySet()
+        adapter.selected = selected
         renderToolbar()
     }
 
@@ -305,8 +315,6 @@ class MainActivity : BaseActivity() {
      * (Nama/Tanggal/Lokasi), lalu subfolder itu memakai aturan miliknya sendiri, dan seterusnya.
      */
     private fun explorerTiles(): List<Tile> {
-        selected = emptySet()
-        albumList = emptyList()
         val hidden = Prefs.hiddenIds
         val visible = all.filter { Prefs.showHidden || it.bucketId !in hidden }
         val byRel: Map<String, List<MediaItem>> = visible.groupBy { it.path.trimEnd('/') }
@@ -425,18 +433,24 @@ class MainActivity : BaseActivity() {
         // seperti video contoh: folder tanpa media dulu, lalu folder bermedia; masing-masing mengikuti urutan layar ini
         val rows = listOfNotNull(self) + folders.sortedWith(c) + media.sortedWith(c)
         explorerMap = rows.associate { it.tile.key to it.entry }
+        // hanya folder yang punya media yang bisa dipilih; folder tanpa media tidak
+        val bucketIds = rows.mapNotNull { it.entry.bucketId }.toSet()
+        albumList = MediaRepo.albums(this, all, "name_asc", "", Prefs.showHidden).filter { it.id in bucketIds }
+        selected = selected.filter { it in bucketIds }.toSet()
         return rows.map { it.tile }
     }
 
     private fun renderToolbar() {
         b.toolbar.menu.clear()
-        if (mode == 0 && selected.isNotEmpty()) {
+        if (selected.isNotEmpty()) {
             b.toolbar.setNavigationIcon(R.drawable.ic_arrow_back)
-            b.toolbar.title = getString(R.string.sel_fmt, selected.size, albumList.size)
+            b.toolbar.title = getString(R.string.sel_fmt, selected.size, selectableKeys().size)
             b.toolbar.inflateMenu(R.menu.menu_album_select)
-            b.toolbar.menu.findItem(R.id.action_rename_folder)?.isVisible = selected.size == 1
-            val allPinned = selected.all { it in Prefs.pinnedIds }
-            b.toolbar.menu.findItem(R.id.action_pin)?.setTitle(if (allPinned) R.string.unpin_top else R.string.pin_top)
+            if (mode == 0) {
+                b.toolbar.menu.findItem(R.id.action_rename_folder)?.isVisible = selected.size == 1
+                val allPinned = selected.all { it in Prefs.pinnedIds }
+                b.toolbar.menu.findItem(R.id.action_pin)?.setTitle(if (allPinned) R.string.unpin_top else R.string.pin_top)
+            }
         } else {
             b.toolbar.setNavigationIcon(R.drawable.ic_menu)
             if (mode == 0) b.toolbar.title = if (explorer && cwd.isNotEmpty()) cwd.substringAfterLast('/') else getString(R.string.albums)
@@ -445,7 +459,9 @@ class MainActivity : BaseActivity() {
             b.toolbar.menu.findItem(R.id.action_show_hidden)?.isChecked = Prefs.showHidden
             b.toolbar.menu.findItem(R.id.action_sort)?.isVisible = mode == 0
         }
+        val tap: (() -> Unit)? = if (selected.isNotEmpty()) ({ toggleAll() }) else null
         tintBar(b.toolbar)
+        setTitleTap(b.toolbar, tap)
     }
 
     private fun toggle(key: Long) {
@@ -456,6 +472,31 @@ class MainActivity : BaseActivity() {
 
     private fun clearSel() {
         selected = emptySet()
+        adapter.selected = selected
+        renderToolbar()
+    }
+
+    // ketuk angka di kiri atas saat mode pilih: pilih semua, ketuk lagi: batalkan semua
+    private fun toggleAll() {
+        if (selected.size >= selectableKeys().size) clearSel() else selectAll()
+    }
+
+    // kunci yang bisa dipilih: album (di Penjelajah hanya folder bermedia) atau momen
+    private fun selectableKeys(): Set<Long> = if (mode == 0) albumList.map { it.id }.toSet() else momentMap.keys
+
+    private fun canSelect(t: Tile): Boolean = if (explorer) explorerMap[t.key]?.bucketId != null else true
+
+    // isi semua momen yang dipilih (foto/video bulan itu), untuk Hapus
+    private fun selectedItems(): List<MediaItem> {
+        if (mode == 0) return all.filter { it.bucketId in selected }
+        val hidden = Prefs.hiddenIds
+        val src = if (Prefs.showHidden) all else all.filter { it.bucketId !in hidden }
+        val ranges = selected.mapNotNull { momentMap[it] }
+        return src.filter { m -> ranges.any { m.dateTaken >= it.from && m.dateTaken < it.to } }
+    }
+
+    private fun selectAll() {
+        selected = selectableKeys()
         adapter.selected = selected
         renderToolbar()
     }
@@ -544,16 +585,12 @@ class MainActivity : BaseActivity() {
             // ---- aksi untuk folder yang ditandai ----
             R.id.action_delete -> ops.confirmDelete(
                 b.toolbar.findViewById<View>(R.id.action_delete) ?: b.toolbar,
-                all.filter { it.bucketId in selected }
+                selectedItems()
             ) {
                 clearSel()
                 refresh()
             }
-            R.id.action_select_all -> {
-                selected = albumList.map { it.id }.toSet()
-                adapter.selected = selected
-                renderToolbar()
-            }
+            R.id.action_select_all -> selectAll()
             R.id.action_hide -> {
                 selectedAlbums().forEach { Prefs.addHidden(it.id, it.name) }
                 toast(R.string.hidden_done)

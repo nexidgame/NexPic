@@ -140,13 +140,26 @@ class MediaListActivity : BaseActivity() {
                 b.toolbar.menu.findItem(it)?.isVisible = hasBucket
             }
         }
+        val tap: (() -> Unit)? = if (selected.isNotEmpty()) ({ toggleAll() }) else null
         tintBar(b.toolbar)
+        setTitleTap(b.toolbar, tap)
     }
 
     private fun anchor(id: Int): View = b.toolbar.findViewById<View>(id) ?: b.toolbar
 
     private fun toggle(key: Long) {
         selected = if (key in selected) selected - key else selected + key
+        adapter.selected = selected
+        renderToolbar()
+    }
+
+    // ketuk angka di kiri atas saat mode pilih: pilih semua, ketuk lagi: batalkan semua
+    private fun toggleAll() {
+        if (selected.size >= items.size) clearSel() else selectAll()
+    }
+
+    private fun selectAll() {
+        selected = items.map { it.id }.toSet()
         adapter.selected = selected
         renderToolbar()
     }
@@ -197,11 +210,7 @@ class MediaListActivity : BaseActivity() {
                 adapter.tiles = tilesOf(items)
                 b.list.scrollToPosition(0)
             }
-            R.id.action_select_all -> {
-                selected = items.map { it.id }.toSet()
-                adapter.selected = selected
-                renderToolbar()
-            }
+            R.id.action_select_all -> selectAll()
             R.id.action_hide -> {
                 Prefs.addHidden(bucket, title)
                 toast(R.string.hidden_done)

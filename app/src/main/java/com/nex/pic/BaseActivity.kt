@@ -188,6 +188,22 @@ abstract class BaseActivity : AppCompatActivity() {
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = light
     }
 
+    // ketuk judul toolbar (mis. "3/26") saat mode pilih: pilih semua / batalkan semua; action null = nonaktif
+    protected fun setTitleTap(t: MaterialToolbar, action: (() -> Unit)?) {
+        for (i in 0 until t.childCount) {
+            val v = t.getChildAt(i)
+            if (v is TextView) {
+                v.setOnClickListener(if (action != null) View.OnClickListener { action() } else null)
+                v.isClickable = action != null
+                // segitiga kecil di sudut kanan bawah angka sebagai penanda bisa diketuk
+                val tri = if (action != null) androidx.core.content.ContextCompat.getDrawable(this, R.drawable.ic_title_corner)?.mutate() else null
+                tri?.setTint(v.currentTextColor)
+                v.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, tri, null)
+                v.compoundDrawablePadding = 0
+            }
+        }
+    }
+
     protected fun toast(@StringRes r: Int) = Toast.makeText(this, r, Toast.LENGTH_SHORT).show()
     protected fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
 
