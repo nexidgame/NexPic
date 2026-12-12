@@ -195,6 +195,12 @@ abstract class BaseActivity : AppCompatActivity() {
             if (v is TextView) {
                 v.setOnClickListener(if (action != null) View.OnClickListener { action() } else null)
                 v.isClickable = action != null
+                // efek sorot saat angka diketuk (seperti QuickPic)
+                val tv = android.util.TypedValue()
+                theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)
+                v.setBackgroundResource(if (action != null) tv.resourceId else 0)
+                val pad = if (action != null) (8 * resources.displayMetrics.density).toInt() else 0
+                v.setPadding(pad, 0, pad, 0)
                 // segitiga kecil di sudut kanan bawah angka sebagai penanda bisa diketuk
                 val tri = if (action != null) androidx.core.content.ContextCompat.getDrawable(this, R.drawable.ic_title_corner)?.mutate() else null
                 tri?.setTint(v.currentTextColor)

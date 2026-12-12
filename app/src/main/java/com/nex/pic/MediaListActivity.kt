@@ -59,20 +59,20 @@ class MediaListActivity : BaseActivity() {
         fav = intent.getBooleanExtra("fav", false)
 
         adapter = TileAdapter(
-            onClick = { pos, t -> if (selected.isNotEmpty()) toggle(t.key) else openViewer(pos, false) },
+            onClick = { pos, t -> if (inSel()) toggle(t.key) else openViewer(pos, false) },
             onLong = { _, t -> toggle(t.key) }
         )
         b.list.layoutManager = GridLayoutManager(this, 3)
         b.list.adapter = adapter
         setupGrid()
 
-        b.toolbar.setNavigationOnClickListener { if (selected.isNotEmpty()) clearSel() else finish() }
+        b.toolbar.setNavigationOnClickListener { if (inSel()) clearSel() else finish() }
         b.toolbar.setOnMenuItemClickListener { onMenu(it.itemId) }
         renderToolbar()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (selected.isNotEmpty()) clearSel() else finish()
+                if (inSel()) clearSel() else finish()
             }
         })
     }
@@ -124,7 +124,7 @@ class MediaListActivity : BaseActivity() {
 
     private fun renderToolbar() {
         b.toolbar.menu.clear()
-        if (selected.isNotEmpty()) {
+        if (inSel()) {
             b.toolbar.setNavigationIcon(R.drawable.ic_arrow_back)
             b.toolbar.title = getString(R.string.sel_fmt, selected.size, items.size)
             b.toolbar.inflateMenu(R.menu.menu_select)
@@ -140,14 +140,19 @@ class MediaListActivity : BaseActivity() {
                 b.toolbar.menu.findItem(it)?.isVisible = hasBucket
             }
         }
-        val tap: (() -> Unit)? = if (selected.isNotEmpty()) ({ toggleAll() }) else null
+        val tap: (() -> Unit)? = if (inSel()) ({ toggleAll() }) else null
         tintBar(b.toolbar)
         setTitleTap(b.toolbar, tap)
     }
 
     private fun anchor(id: Int): View = b.toolbar.findViewById<View>(id) ?: b.toolbar
 
+    // true bila mode pilih aktif; tetap aktif walau tidak ada yang terpilih setelah "batalkan semua" (0/N)
+    private var keepSel = false
+    private fun inSel() = selected.isNotEmpty() || keepSel
+
     private fun toggle(key: Long) {
+        keepSel = false
         selected = if (key in selected) selected - key else selected + key
         adapter.selected = selected
         renderToolbar()
@@ -155,7 +160,14 @@ class MediaListActivity : BaseActivity() {
 
     // ketuk angka di kiri atas saat mode pilih: pilih semua, ketuk lagi: batalkan semua
     private fun toggleAll() {
-        if (selected.size >= items.size) clearSel() else selectAll()
+        if (selected.size >= items.size) deselectAll() else selectAll()
+    }
+
+    private fun deselectAll() {
+        selected = emptySet()
+        keepSel = true
+        adapter.selected = selected
+        renderToolbar()
     }
 
     private fun selectAll() {
@@ -165,6 +177,7 @@ class MediaListActivity : BaseActivity() {
     }
 
     private fun clearSel() {
+        keepSel = false
         selected = emptySet()
         adapter.selected = selected
         renderToolbar()
@@ -186,11 +199,13 @@ class MediaListActivity : BaseActivity() {
     private fun targets() = if (selected.isEmpty()) items else selectedItems()
 
     private fun afterOp() {
+        keepSel = false
         selected = emptySet()
         load()
     }
 
     private fun onMenu(id: Int): Boolean {
+        if (keepSel && selected.isEmpty() && id != R.id.action_select_all) return true
         when (id) {
             R.id.action_sort -> sortMenu(
                 b.toolbar.findViewById<View>(R.id.action_sort) ?: b.toolbar,

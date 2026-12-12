@@ -69,7 +69,7 @@ class MainActivity : BaseActivity() {
         adapter = TileAdapter(
             { _, t ->
                 when {
-                    selected.isEmpty() -> open(t)
+                    !inSel() -> open(t)
                     canSelect(t) -> toggle(t.key)
                     else -> Unit
                 }
@@ -80,7 +80,7 @@ class MainActivity : BaseActivity() {
         setupGrid()
         b.list.viewTreeObserver.addOnGlobalLayoutListener { fitCells() }
 
-        b.toolbar.setNavigationOnClickListener { if (selected.isNotEmpty()) clearSel() else b.drawer.open() }
+        b.toolbar.setNavigationOnClickListener { if (inSel()) clearSel() else b.drawer.open() }
         b.toolbar.setOnMenuItemClickListener { onMenu(it.itemId) }
         renderToolbar()
         b.nav.setCheckedItem(R.id.nav_albums)
@@ -112,7 +112,7 @@ class MainActivity : BaseActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
-                    selected.isNotEmpty() -> clearSel()
+                    inSel() -> clearSel()
                     b.drawer.isDrawerOpen(GravityCompat.START) -> b.drawer.closeDrawers()
                     explorer && cwd.isNotEmpty() -> {
                         cwd = cwd.substringBeforeLast('/', "")
@@ -442,7 +442,7 @@ class MainActivity : BaseActivity() {
 
     private fun renderToolbar() {
         b.toolbar.menu.clear()
-        if (selected.isNotEmpty()) {
+        if (inSel()) {
             b.toolbar.setNavigationIcon(R.drawable.ic_arrow_back)
             b.toolbar.title = getString(R.string.sel_fmt, selected.size, selectableKeys().size)
             b.toolbar.inflateMenu(R.menu.menu_album_select)
@@ -459,18 +459,24 @@ class MainActivity : BaseActivity() {
             b.toolbar.menu.findItem(R.id.action_show_hidden)?.isChecked = Prefs.showHidden
             b.toolbar.menu.findItem(R.id.action_sort)?.isVisible = mode == 0
         }
-        val tap: (() -> Unit)? = if (selected.isNotEmpty()) ({ toggleAll() }) else null
+        val tap: (() -> Unit)? = if (inSel()) ({ toggleAll() }) else null
         tintBar(b.toolbar)
         setTitleTap(b.toolbar, tap)
     }
 
+    // true bila mode pilih aktif; tetap aktif walau tidak ada yang terpilih setelah "batalkan semua" (0/N)
+    private var keepSel = false
+    private fun inSel() = selected.isNotEmpty() || keepSel
+
     private fun toggle(key: Long) {
+        keepSel = false
         selected = if (key in selected) selected - key else selected + key
         adapter.selected = selected
         renderToolbar()
     }
 
     private fun clearSel() {
+        keepSel = false
         selected = emptySet()
         adapter.selected = selected
         renderToolbar()
@@ -478,7 +484,14 @@ class MainActivity : BaseActivity() {
 
     // ketuk angka di kiri atas saat mode pilih: pilih semua, ketuk lagi: batalkan semua
     private fun toggleAll() {
-        if (selected.size >= selectableKeys().size) clearSel() else selectAll()
+        if (selected.size >= selectableKeys().size) deselectAll() else selectAll()
+    }
+
+    private fun deselectAll() {
+        selected = emptySet()
+        keepSel = true
+        adapter.selected = selected
+        renderToolbar()
     }
 
     // kunci yang bisa dipilih: album (di Penjelajah hanya folder bermedia) atau momen
@@ -505,6 +518,7 @@ class MainActivity : BaseActivity() {
 
     private fun switchMode(m: Int) {
         mode = m
+        keepSel = false
         selected = emptySet()
         setupGrid()
         render()
@@ -538,6 +552,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun onMenu(id: Int): Boolean {
+        if (keepSel && selected.isEmpty() && id != R.id.action_select_all) return true
         when (id) {
             R.id.action_search -> inputDialog(
                 R.string.search, query,
