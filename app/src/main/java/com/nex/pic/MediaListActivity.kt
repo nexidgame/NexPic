@@ -131,6 +131,14 @@ class MediaListActivity : BaseActivity() {
             // Favorit: di layar biasa tersedia "Favorit"; di layar Favorit tersedia "Hapus dari favorit"
             b.toolbar.menu.findItem(R.id.action_favorite)?.isVisible = !fav
             b.toolbar.menu.findItem(R.id.action_unfavorite)?.isVisible = fav
+            // saat yang dipilih hanya video: tanpa Favorit, Sunting, Pilih sebagai, Tampilkan di peta
+            val sel = selectedItems()
+            if (sel.isNotEmpty() && sel.all { it.isVideo }) {
+                listOf(
+                    R.id.action_favorite, R.id.action_unfavorite, R.id.action_edit,
+                    R.id.action_set_as, R.id.action_show_map
+                ).forEach { b.toolbar.menu.findItem(it)?.isVisible = false }
+            }
             // saat semua dipilih: menu titik tiga hanya "Pindahkan ke", "Salin ke", "Ganti nama", "Hapus Semua"
             val allSel = selected.isNotEmpty() && selected.size >= items.size
             b.toolbar.menu.findItem(R.id.action_delete_all)?.isVisible = allSel
