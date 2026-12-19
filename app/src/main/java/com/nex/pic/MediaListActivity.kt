@@ -131,6 +131,15 @@ class MediaListActivity : BaseActivity() {
             // Favorit: di layar biasa tersedia "Favorit"; di layar Favorit tersedia "Hapus dari favorit"
             b.toolbar.menu.findItem(R.id.action_favorite)?.isVisible = !fav
             b.toolbar.menu.findItem(R.id.action_unfavorite)?.isVisible = fav
+            // saat semua dipilih: menu titik tiga hanya "Pindahkan ke", "Salin ke", "Ganti nama", "Hapus Semua"
+            val allSel = selected.isNotEmpty() && selected.size >= items.size
+            b.toolbar.menu.findItem(R.id.action_delete_all)?.isVisible = allSel
+            if (allSel) {
+                listOf(
+                    R.id.action_favorite, R.id.action_unfavorite, R.id.action_edit, R.id.action_set_as,
+                    R.id.action_show_map, R.id.action_fix_date, R.id.action_details, R.id.action_select_all
+                ).forEach { b.toolbar.menu.findItem(it)?.isVisible = false }
+            }
         } else {
             b.toolbar.setNavigationIcon(R.drawable.ic_arrow_back)
             b.toolbar.title = "$title (${items.size})"
@@ -247,6 +256,7 @@ class MediaListActivity : BaseActivity() {
             // ---- aksi untuk item terpilih ----
             R.id.action_share -> ops.share(selectedItems(), anchor(R.id.action_share))
             R.id.action_delete -> ops.confirmDelete(anchor(R.id.action_delete), selectedItems()) { afterOp() }
+            R.id.action_delete_all -> ops.confirmDelete(b.toolbar, selectedItems()) { afterOp() }
             R.id.rot_left -> ops.rotate(selectedItems(), 270) { afterOp() }
             R.id.rot_right -> ops.rotate(selectedItems(), 90) { afterOp() }
             R.id.rot_180 -> ops.rotate(selectedItems(), 180) { afterOp() }
