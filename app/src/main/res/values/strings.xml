@@ -183,7 +183,7 @@
     <string name="clear_on_exit">Bersihkan cache saat keluar</string>
     <string name="storage_root">Penyimpanan internal</string>
     <!-- Revisi: hapus, berbagi, pindah, wallpaper -->
-    <string name="delete_all">Hapus Semua</string>
+    <string name="delete_all">Hapus semua</string>
     <string name="delete_n">Hapus (%d)</string>
     <string name="move_to_colon">Pindahkan ke:</string>
     <string name="copy_to_colon">Salin ke:</string>
