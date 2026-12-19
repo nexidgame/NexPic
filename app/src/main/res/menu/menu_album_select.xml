@@ -6,5 +6,6 @@
     <item android:id="@+id/action_pin" android:title="@string/pin_top" app:showAsAction="never" />
     <item android:id="@+id/action_exclude" android:title="@string/exclude" app:showAsAction="never" />
     <item android:id="@+id/action_rename_folder" android:title="@string/rename" app:showAsAction="never" />
+    <item android:id="@+id/action_delete_all" android:title="@string/delete_all" app:showAsAction="never" />
     <item android:id="@+id/action_select_all" android:title="@string/select_all" app:showAsAction="never" />
 </menu>

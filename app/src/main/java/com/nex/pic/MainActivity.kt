@@ -449,6 +449,13 @@ class MainActivity : BaseActivity() {
                 b.toolbar.menu.findItem(R.id.action_rename_folder)?.isVisible = selected.size == 1
                 val allPinned = selected.all { it in Prefs.pinnedIds }
                 b.toolbar.menu.findItem(R.id.action_pin)?.setTitle(if (allPinned) R.string.unpin_top else R.string.pin_top)
+                // saat semua dipilih: menu titik tiga hanya "Kecualikan" dan "Hapus Semua"
+                val allSel = selected.isNotEmpty() && selected.size >= selectableKeys().size
+                b.toolbar.menu.findItem(R.id.action_delete_all)?.isVisible = allSel
+                if (allSel) {
+                    listOf(R.id.action_hide, R.id.action_pin, R.id.action_rename_folder, R.id.action_select_all)
+                        .forEach { b.toolbar.menu.findItem(it)?.isVisible = false }
+                }
             }
         } else {
             b.toolbar.setNavigationIcon(R.drawable.ic_menu)
@@ -599,6 +606,13 @@ class MainActivity : BaseActivity() {
                 refresh()
             }
             R.id.action_select_all -> selectAll()
+            R.id.action_delete_all -> ops.confirmDelete(
+                b.toolbar,
+                selectedItems()
+            ) {
+                clearSel()
+                refresh()
+            }
             R.id.action_hide -> {
                 selectedAlbums().forEach { Prefs.addHidden(it.id, it.name) }
                 toast(R.string.hidden_done)
