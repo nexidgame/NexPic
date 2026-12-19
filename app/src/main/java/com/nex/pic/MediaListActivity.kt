@@ -137,7 +137,7 @@ class MediaListActivity : BaseActivity() {
             if (allSel) {
                 listOf(
                     R.id.action_favorite, R.id.action_unfavorite, R.id.action_edit, R.id.action_set_as,
-                    R.id.action_show_map, R.id.action_fix_date, R.id.action_details, R.id.action_select_all
+                    R.id.action_show_map, R.id.action_details, R.id.action_select_all
                 ).forEach { b.toolbar.menu.findItem(it)?.isVisible = false }
                 // di daftar momen: tanpa "Ganti nama" (hanya Pindahkan ke, Salin ke, Hapus Semua)
                 if (!hasBucket && !fav) b.toolbar.menu.findItem(R.id.action_rename)?.isVisible = false
