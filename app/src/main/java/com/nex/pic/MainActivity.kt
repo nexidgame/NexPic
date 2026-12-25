@@ -48,6 +48,7 @@ class MainActivity : BaseActivity() {
     private var explorerMap: Map<Long, Entry> = emptyMap()
     private var explorerHasFiles = false
     private val explorer get() = mode == 0 && Prefs.albumExplorer
+    private val labelFmt by lazy { SimpleDateFormat("d MMM yyyy", Locale.getDefault()) }
     private val dateFmt by lazy { SimpleDateFormat("d MMM yyyy h.mm a", Locale.getDefault()) }
 
     private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
@@ -78,6 +79,7 @@ class MainActivity : BaseActivity() {
         )
         b.list.adapter = adapter
         setupGrid()
+        FastScroller.attach(b.list) { scrollLabel(it) }
         b.list.viewTreeObserver.addOnGlobalLayoutListener { fitCells() }
 
         b.toolbar.setNavigationOnClickListener { if (inSel()) clearSel() else b.drawer.open() }
@@ -231,6 +233,20 @@ class MainActivity : BaseActivity() {
         if (avail <= 0) return
         val c = avail / lm.spanCount
         if (c != adapter.cell) b.list.post { if (horizontal) adapter.cell = c }
+    }
+
+    /** Teks gelembung fast scroller, mengikuti urutan layar yang sedang dipakai. */
+    private fun scrollLabel(pos: Int): String? {
+        val t = adapter.tiles.getOrNull(pos) ?: return null
+        if (mode != 0) return t.title // momen: nama bulan
+        val key = if (explorer) explorerSortKey(explorerHasFiles) else albumSortKey()
+        return when (MediaRepo.parseSort(key).first) {
+            "date" -> if (explorer) t.line3 else albumList.getOrNull(pos)?.let { labelFmt.format(Date(it.latest)) }
+            "taken" -> t.item?.let { labelFmt.format(Date(it.dateTaken)) }
+            "size" -> t.item?.let { android.text.format.Formatter.formatShortFileSize(this, it.size) }
+            "location" -> t.line2
+            else -> t.title
+        }
     }
 
     private fun refresh() {

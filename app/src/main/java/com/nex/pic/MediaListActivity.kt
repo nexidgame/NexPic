@@ -42,6 +42,7 @@ class MediaListActivity : BaseActivity() {
 
     private val hasBucket get() = bucket != NO_BUCKET
     private val dateFmt by lazy { SimpleDateFormat("d MMM yyyy h.mm a", Locale.getDefault()) }
+    private val labelFmt by lazy { SimpleDateFormat("d MMM yyyy", Locale.getDefault()) }
     private val asList get() = Prefs.mediaViewFor(sortKey) == "list"
 
     /** Kunci pengaturan per tempat: album "b<id folder>", momen "m<awal bulan>" (urutan dan Grid/Daftar disimpan terpisah). */
@@ -65,6 +66,7 @@ class MediaListActivity : BaseActivity() {
         b.list.layoutManager = GridLayoutManager(this, 3)
         b.list.adapter = adapter
         setupGrid()
+        FastScroller.attach(b.list) { scrollLabel(it) }
 
         b.toolbar.setNavigationOnClickListener { if (inSel()) clearSel() else finish() }
         b.toolbar.setOnMenuItemClickListener { onMenu(it.itemId) }
@@ -102,6 +104,17 @@ class MediaListActivity : BaseActivity() {
     private fun tilesOf(l: List<MediaItem>): List<Tile> =
         if (asList) l.map { Tile(it.id, it.name, null, it, dateFmt.format(Date(it.dateModified))) }
         else l.map { Tile(it.id, null, null, it) }
+
+    /** Teks gelembung fast scroller, mengikuti urutan yang sedang dipakai. */
+    private fun scrollLabel(pos: Int): String? {
+        val m = items.getOrNull(pos) ?: return null
+        return when (MediaRepo.parseSort(Prefs.sortFor(sortKey)).first) {
+            "date" -> labelFmt.format(Date(m.dateModified))
+            "taken" -> labelFmt.format(Date(m.dateTaken))
+            "size" -> android.text.format.Formatter.formatShortFileSize(this, m.size)
+            else -> m.name.substringBeforeLast('.')
+        }
+    }
 
     private fun load() {
         exec.execute {
