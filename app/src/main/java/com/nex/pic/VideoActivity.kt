@@ -181,6 +181,8 @@ class VideoActivity : BaseActivity() {
             finish()
         }
         tb.inflateMenu(R.menu.menu_video)
+        // link internet tidak punya berkas untuk dibagikan
+        tb.menu.findItem(R.id.action_share)?.isVisible = uri.scheme == "content" || uri.scheme == "file"
         val white = ColorStateList.valueOf(Color.WHITE)
         tb.menu.forEach { MenuItemCompat.setIconTintList(it, white) }
         tb.setOnMenuItemClickListener {

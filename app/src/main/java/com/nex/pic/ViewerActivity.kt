@@ -116,7 +116,7 @@ class ViewerActivity : BaseActivity() {
     private var registered = false
 
     private fun load(keepPos: Boolean = false) {
-        val ext = if (intent.action == Intent.ACTION_VIEW) intent.data else null
+        val ext = if (intent.action == Intent.ACTION_VIEW || intent.action?.endsWith(".action.REVIEW") == true) intent.data else null
         val bucket = intent.getLongExtra("bucket", NO_BUCKET)
         val from = intent.getLongExtra("from", 0L)
         val to = intent.getLongExtra("to", Long.MAX_VALUE)

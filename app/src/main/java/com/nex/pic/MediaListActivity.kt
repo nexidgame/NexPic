@@ -1,9 +1,11 @@
 package com.nex.pic
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
+import android.view.MenuItem
 import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.recyclerview.widget.GridLayoutManager
@@ -20,11 +22,12 @@ class MediaListActivity : BaseActivity() {
 
     companion object {
         fun start(c: Context, bucket: Long = NO_BUCKET, from: Long = 0L, to: Long = Long.MAX_VALUE, title: String = "", favorites: Boolean = false) {
-            c.startActivity(
-                Intent(c, MediaListActivity::class.java)
-                    .putExtra("bucket", bucket).putExtra("from", from).putExtra("to", to).putExtra("title", title)
-                    .putExtra("fav", favorites)
-            )
+            val i = Intent(c, MediaListActivity::class.java)
+                .putExtra("bucket", bucket).putExtra("from", from).putExtra("to", to).putExtra("title", title)
+                .putExtra("fav", favorites)
+            val main = c as? MainActivity
+            val pick = main?.pick
+            if (main != null && pick != null) main.openForPick(pick.putInto(i)) else c.startActivity(i)
         }
     }
 
@@ -39,6 +42,7 @@ class MediaListActivity : BaseActivity() {
     private var to = Long.MAX_VALUE
     private var title = ""
     private var fav = false
+    private var pick: PickRequest? = null
 
     private val hasBucket get() = bucket != NO_BUCKET
     private val dateFmt by lazy { SimpleDateFormat("d MMM yyyy h.mm a", Locale.getDefault()) }
@@ -58,10 +62,18 @@ class MediaListActivity : BaseActivity() {
         to = intent.getLongExtra("to", Long.MAX_VALUE)
         title = intent.getStringExtra("title") ?: ""
         fav = intent.getBooleanExtra("fav", false)
+        pick = PickRequest.fromExtras(intent)
 
         adapter = TileAdapter(
-            onClick = { pos, t -> if (inSel()) toggle(t.key) else openViewer(pos, false) },
-            onLong = { _, t -> toggle(t.key) }
+            onClick = { pos, t ->
+                val p = pick
+                when {
+                    p != null && !p.multiple -> items.getOrNull(pos)?.let { deliver(listOf(it)) }
+                    p != null || inSel() -> toggle(t.key)
+                    else -> openViewer(pos, false)
+                }
+            },
+            onLong = { _, t -> if (pick?.multiple != false) toggle(t.key) }
         )
         b.list.layoutManager = GridLayoutManager(this, 3)
         b.list.adapter = adapter
@@ -118,7 +130,9 @@ class MediaListActivity : BaseActivity() {
 
     private fun load() {
         exec.execute {
-            val src = MediaRepo.load(this, if (hasBucket) bucket else null, from, to)
+            val p = pick
+            var src = MediaRepo.load(this, if (hasBucket) bucket else null, from, to, p?.videos ?: Prefs.includeVideos)
+            if (p != null) src = src.filter { p.accepts(it) }
             val l = MediaRepo.sortMedia(if (fav) src.filter { it.id in Prefs.favoriteIds } else src, Prefs.sortFor(sortKey))
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
@@ -137,6 +151,10 @@ class MediaListActivity : BaseActivity() {
 
     private fun renderToolbar() {
         b.toolbar.menu.clear()
+        if (pick != null) {
+            renderPickToolbar()
+            return
+        }
         if (inSel()) {
             b.toolbar.setNavigationIcon(R.drawable.ic_arrow_back)
             b.toolbar.title = getString(R.string.sel_fmt, selected.size, items.size)
@@ -175,6 +193,44 @@ class MediaListActivity : BaseActivity() {
         val tap: (() -> Unit)? = if (inSel()) ({ toggleAll() }) else null
         tintBar(b.toolbar)
         setTitleTap(b.toolbar, tap)
+    }
+
+    /** Mode memilih untuk aplikasi lain: tanpa aksi ubah/hapus, hanya Urutkan, tampilan, dan "Pilih". */
+    private fun renderPickToolbar() {
+        b.toolbar.setNavigationIcon(R.drawable.ic_arrow_back)
+        if (selected.isEmpty()) {
+            b.toolbar.title = "$title (${items.size})"
+            b.toolbar.inflateMenu(R.menu.menu_list)
+            val menu = b.toolbar.menu
+            for (i in 0 until menu.size()) {
+                val m = menu.getItem(i)
+                m.isVisible = m.itemId == R.id.action_sort || m.itemId == R.id.action_view_mode
+            }
+        } else {
+            b.toolbar.title = getString(R.string.sel_fmt, selected.size, items.size)
+            b.toolbar.menu.add(R.string.pick_done).apply {
+                setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+                setOnMenuItemClickListener {
+                    deliver(selectedItems())
+                    true
+                }
+            }
+        }
+        tintBar(b.toolbar)
+        setTitleTap(b.toolbar, null)
+    }
+
+    /** Kirim media terpilih ke aplikasi pemanggil, beserta izin baca sementara. */
+    private fun deliver(list: List<MediaItem>) {
+        val first = list.firstOrNull() ?: return
+        val out = Intent().setDataAndType(first.uri, first.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (pick?.multiple == true) {
+            val clip = ClipData.newUri(contentResolver, first.name, first.uri)
+            list.drop(1).forEach { clip.addItem(ClipData.Item(it.uri)) }
+            out.clipData = clip
+        }
+        setResult(RESULT_OK, out)
+        finish()
     }
 
     private fun anchor(id: Int): View = b.toolbar.findViewById<View>(id) ?: b.toolbar

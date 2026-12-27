@@ -6,12 +6,14 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.graphics.Matrix
+import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.forEach
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.nex.pic.databinding.ActivityWallpaperBinding
@@ -36,6 +38,11 @@ class WallpaperActivity : BaseActivity() {
     private var targetW = 0
     private var cropping = false
     private val options = ArrayList<TextView>()
+    // "Setel wallpaper" dari sistem datang tanpa gambar: pilih dulu lewat layar pilih NexPic
+    private val picker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val u = r.data?.data
+        if (r.resultCode == RESULT_OK && u != null) decode(u) else finish()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,10 +65,15 @@ class WallpaperActivity : BaseActivity() {
         })
 
         val uri = intent.data
-        if (uri == null) {
-            finish()
-            return
+        when {
+            uri != null -> decode(uri)
+            intent.action != Intent.ACTION_SET_WALLPAPER -> finish()
+            savedInstanceState == null ->
+                picker.launch(Intent(Intent.ACTION_GET_CONTENT).setType("image/*").setPackage(packageName))
         }
+    }
+
+    private fun decode(uri: Uri) {
         exec.execute {
             try {
                 val bm = ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, uri)) { dec, info, _ ->

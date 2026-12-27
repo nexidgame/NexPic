@@ -53,8 +53,8 @@ object MediaRepo {
         MediaColumns.HEIGHT, MediaColumns.DURATION, MediaColumns.RELATIVE_PATH
     )
 
-    fun load(ctx: Context, bucketId: Long? = null, from: Long = 0L, to: Long = Long.MAX_VALUE): List<MediaItem> {
-        val types = if (Prefs.includeVideos)
+    fun load(ctx: Context, bucketId: Long? = null, from: Long = 0L, to: Long = Long.MAX_VALUE, withVideos: Boolean = Prefs.includeVideos): List<MediaItem> {
+        val types = if (withVideos)
             "${FileColumns.MEDIA_TYPE}=${FileColumns.MEDIA_TYPE_IMAGE} OR ${FileColumns.MEDIA_TYPE}=${FileColumns.MEDIA_TYPE_VIDEO}"
         else "${FileColumns.MEDIA_TYPE}=${FileColumns.MEDIA_TYPE_IMAGE}"
         var sel = "($types) AND ${MediaColumns.SIZE}>0"

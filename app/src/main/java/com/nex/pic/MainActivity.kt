@@ -42,6 +42,30 @@ class MainActivity : BaseActivity() {
     private var albumList: List<Album> = emptyList()
     private var horizontal = false
 
+    /** Tidak null bila dibuka aplikasi lain untuk memilih media. */
+    var pick: PickRequest? = null
+        private set
+    private val pickLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        if (r.resultCode == RESULT_OK) {
+            val u = r.data?.data
+            // aplikasi pemanggil meminta foto dipotong dulu (extra "crop")
+            if (u != null && intent.hasExtra("crop") && r.data?.type?.startsWith("image") == true) {
+                cropLauncher.launch(Intent(this, CropActivity::class.java).putExtras(intent).setData(u))
+            } else {
+                setResult(RESULT_OK, r.data)
+                finish()
+            }
+        }
+    }
+    private val cropLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        if (r.resultCode == RESULT_OK) {
+            setResult(RESULT_OK, r.data)
+            finish()
+        }
+    }
+
+    fun openForPick(i: Intent) = pickLauncher.launch(i)
+
     // ---- Penjelajah: penjelajah folder penyimpanan (relatif terhadap penyimpanan internal, "" = akar) ----
     private data class Entry(val rel: String, val name: String, val bucketId: Long?, val hasChildren: Boolean, val isSelf: Boolean)
     private var cwd = ""
@@ -66,6 +90,7 @@ class MainActivity : BaseActivity() {
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
         setupBars(b.appBar, b.list)
+        pick = PickRequest.fromCaller(intent, contentResolver)
 
         adapter = TileAdapter(
             { _, t ->
@@ -105,7 +130,7 @@ class MainActivity : BaseActivity() {
         }
         b.btnGrant.setOnClickListener { permLauncher.launch(perms()) }
 
-        if (savedInstanceState == null && Prefs.lastAlbum && !Prefs.lock) {
+        if (pick == null && savedInstanceState == null && Prefs.lastAlbum && !Prefs.lock) {
             val last = Prefs.lastBucket
             val id = last.substringBefore('|').toLongOrNull()
             if (id != null) MediaListActivity.start(this, bucket = id, title = last.substringAfter('|'))
@@ -255,7 +280,9 @@ class MainActivity : BaseActivity() {
             return
         }
         exec.execute {
-            val l = MediaRepo.load(this)
+            val p = pick
+            val l = if (p == null) MediaRepo.load(this)
+            else MediaRepo.load(this, withVideos = p.videos).filter { p.accepts(it) }
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 all = l
@@ -520,7 +547,7 @@ class MainActivity : BaseActivity() {
     private fun selectableKeys(): Set<Long> = albumList.map { it.id }.toSet()
 
     // daftar Momen tidak bisa dipilih; hanya album dan folder bermedia di Penjelajah
-    private fun canSelect(t: Tile): Boolean = mode == 0 && (if (explorer) explorerMap[t.key]?.bucketId != null else true)
+    private fun canSelect(t: Tile): Boolean = pick == null && mode == 0 && (if (explorer) explorerMap[t.key]?.bucketId != null else true)
 
     private fun selectedItems(): List<MediaItem> = all.filter { it.bucketId in selected }
 
@@ -550,7 +577,7 @@ class MainActivity : BaseActivity() {
                     b.list.scrollToPosition(0)
                 }
                 e.bucketId != null -> {
-                    Prefs.lastBucket = "${e.bucketId}|${e.name}"
+                    if (pick == null) Prefs.lastBucket = "${e.bucketId}|${e.name}"
                     MediaListActivity.start(this, bucket = e.bucketId, title = e.name)
                 }
                 else -> toast(R.string.empty)
@@ -558,7 +585,7 @@ class MainActivity : BaseActivity() {
             return
         }
         if (mode == 0) {
-            Prefs.lastBucket = "${t.key}|${t.title ?: ""}"
+            if (pick == null) Prefs.lastBucket = "${t.key}|${t.title ?: ""}"
             MediaListActivity.start(this, bucket = t.key, title = t.title ?: "")
         }
         else {
